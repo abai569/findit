@@ -469,8 +469,9 @@ class FamilySyncService {
                   body: body,
                   files: files,
                 );
-        final remoteNames =
-            (record['photos'] as List? ?? []).whereType<String>().toList();
+        final remoteNames = (record.toJson()['photos'] as List? ?? [])
+            .whereType<String>()
+            .toList();
         final oldNames =
             (remote?['photos'] as List? ?? []).whereType<String>().toList();
         final addedNames =

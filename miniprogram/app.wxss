@@ -117,3 +117,61 @@ page {
   color: var(--sub);
   margin: 24rpx 0 12rpx;
 }
+
+/* App 对齐：二级页面菜单卡片 */
+.menu-card {
+  padding: 0 28rpx;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  min-height: 128rpx;
+  padding: 20rpx 0;
+}
+.ico {
+  width: 52rpx;
+  height: 52rpx;
+  flex-shrink: 0;
+  margin-right: 28rpx;
+}
+.menu-body {
+  flex: 1;
+  min-width: 0;
+}
+.menu-title {
+  font-size: 32rpx;
+  color: #1f1f1f;
+}
+.menu-sub {
+  color: #757575;
+  font-size: 26rpx;
+  margin-top: 6rpx;
+}
+.arrow {
+  width: 44rpx;
+  height: 44rpx;
+  margin-left: 12rpx;
+  flex-shrink: 0;
+}
+.menu-divider {
+  height: 1rpx;
+  background: #eef2f7;
+  margin-left: 80rpx;
+}
+.fab-add {
+  position: fixed;
+  right: 36rpx;
+  bottom: 148rpx;
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 50%;
+  background: #d3e3fd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6rpx 18rpx rgba(15, 23, 42, 0.18);
+}
+.fab-add image {
+  width: 52rpx;
+  height: 52rpx;
+}

@@ -6,6 +6,8 @@
     "pages/search/index",
     "pages/settings/index",
     "pages/management/index",
+    "pages/category-manage/index",
+    "pages/location-manage/index",
     "pages/family/index",
     "pages/about/index"
   ],

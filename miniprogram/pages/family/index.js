@@ -3,14 +3,27 @@ const repo = require('../../services/repository');
 const store = require('../../services/storage');
 const util = require('../../utils/util');
 
+const TITLES = {
+  login: '登录账号',
+  register: '注册账号',
+  create: '创建家庭',
+  join: '加入家庭',
+  account: '账号信息',
+  familyInfo: '家庭信息',
+  members: '家庭成员',
+};
+
 Page({
   data: {
-    mode: 'login',
+    mode: 'signedOut',
+    dialog: '',
+    dialogTitle: '',
     email: '',
     password: '',
     familyName: '',
     inviteCode: '',
     familyInfo: null,
+    members: [],
     memberCount: 0,
     busy: false,
   },
@@ -18,13 +31,15 @@ Page({
   onShow() {
     const loggedIn = pb.isLoggedIn();
     const familyId = store.getFamilyId();
+    const auth = pb.getAuth();
+    const email = (auth && auth.record && auth.record.email) || '';
     if (!loggedIn) {
-      this.setData({ mode: 'login', familyInfo: null });
+      this.setData({ mode: 'signedOut', dialog: '', familyInfo: null, email: '' });
     } else if (familyId) {
-      this.setData({ mode: 'info' });
+      this.setData({ mode: 'joined', email: email });
       this.loadFamilyInfo();
     } else {
-      this.setData({ mode: 'create', familyInfo: null });
+      this.setData({ mode: 'noFamily', dialog: '', familyInfo: null, email: email });
     }
   },
 
@@ -39,12 +54,27 @@ Page({
       }),
     ])
       .then((res) => {
-        this.setData({ familyInfo: res[0], memberCount: res[1].length });
+        this.setData({
+          familyInfo: res[0],
+          members: res[1] || [],
+          memberCount: (res[1] || []).length,
+        });
       })
       .catch(() => {
-        this.setData({ familyInfo: null });
+        this.setData({ familyInfo: null, members: [], memberCount: 0 });
       });
   },
+
+  onOpenDialog(e) {
+    const type = e.currentTarget.dataset.dialog;
+    this.setData({ dialog: type, dialogTitle: TITLES[type] || '' });
+  },
+
+  onCloseDialog() {
+    this.setData({ dialog: '' });
+  },
+
+  noop() {},
 
   onEmailInput(e) {
     this.setData({ email: e.detail.value });
@@ -60,10 +90,6 @@ Page({
 
   onInviteCodeInput(e) {
     this.setData({ inviteCode: e.detail.value });
-  },
-
-  onModeTap(e) {
-    this.setData({ mode: e.currentTarget.dataset.mode });
   },
 
   onLogin() {
@@ -119,6 +145,7 @@ Page({
         return repo.ensureDefaults();
       })
       .then(() => {
+        this.setData({ dialog: '', password: '' });
         this.onShow();
         util.toast('登录成功', 'success');
       });
@@ -140,7 +167,10 @@ Page({
             title: '家庭创建成功',
             content: '邀请码：' + data.invite_code + '\n\n把邀请码发给家人，登录后输入即可加入同一家庭。',
             showCancel: false,
-            success: () => this.onShow(),
+            success: () => {
+              this.setData({ dialog: '' });
+              this.onShow();
+            },
           });
         });
       })
@@ -163,6 +193,7 @@ Page({
         return repo.syncAll();
       })
       .then(() => {
+        this.setData({ dialog: '' });
         this.onShow();
         util.toast('已加入家庭', 'success');
       })
@@ -172,14 +203,17 @@ Page({
 
   onCopyInvite() {
     const code = this.data.familyInfo && this.data.familyInfo.invite_code;
-    if (code) wx.setClipboardData({ data: code });
+    if (code) {
+      wx.setClipboardData({ data: code });
+      util.toast('已复制邀请码');
+    }
   },
 
   onSyncTap() {
     this.setData({ busy: true });
     repo
       .syncAll()
-      .then(() => util.toast('同步完成', 'success'))
+      .then(() => util.toast('家庭数据同步完成', 'success'))
       .catch((err) => util.toast(err.message))
       .finally(() => this.setData({ busy: false }));
   },
@@ -190,8 +224,16 @@ Page({
       pb.clearAuth();
       store.clearBusinessData();
       store.remove(store.KEYS.BOUND_FAMILY_ID);
-      this.setData({ mode: 'login', familyInfo: null, password: '' });
-      util.toast('已退出');
+      this.setData({
+        mode: 'signedOut',
+        dialog: '',
+        familyInfo: null,
+        members: [],
+        memberCount: 0,
+        email: '',
+        password: '',
+      });
+      util.toast('已退出账号');
     });
   },
 });

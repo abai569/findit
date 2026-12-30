@@ -1,50 +1,160 @@
 <view class="page">
-  <block wx:if="{{mode === 'login' || mode === 'register'}}">
-    <view class="card">
-      <view class="title">{{mode === 'login' ? '登录账号' : '注册账号'}}</view>
-      <view class="muted sub">与 Android App 使用同一套 PocketBase 账号</view>
-      <view class="label">邮箱</view>
-      <input class="input" type="text" placeholder="your@email.com" value="{{email}}" bindinput="onEmailInput" />
-      <view class="label">密码</view>
-      <input class="input" password="{{true}}" placeholder="至少 8 位" value="{{password}}" bindinput="onPasswordInput" />
-      <button style="width:100%;margin-left:0;margin-right:0" wx:if="{{mode === 'login'}}" class="btn-primary btn-gap" loading="{{busy}}" bindtap="onLogin">登录</button>
-      <button style="width:100%;margin-left:0;margin-right:0" wx:else class="btn-primary btn-gap" loading="{{busy}}" bindtap="onRegister">注册并登录</button>
-      <view class="switch" data-mode="{{mode === 'login' ? 'register' : 'login'}}" bindtap="onModeTap">
-        {{mode === 'login' ? '没有账号？去注册' : '已有账号？去登录'}}
+  <view wx:if="{{mode === 'signedOut'}}" class="card menu-card">
+    <view class="menu-item" data-dialog="login" bindtap="onOpenDialog">
+      <image class="ico" src="/assets/icons/login_grey.png" />
+      <view class="menu-body">
+        <view class="menu-title">登录账号</view>
+        <view class="menu-sub">登录已有家庭同步账号</view>
       </view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
     </view>
-  </block>
+    <view class="menu-divider" />
+    <view class="menu-item" data-dialog="register" bindtap="onOpenDialog">
+      <image class="ico" src="/assets/icons/person_add_outlined_grey.png" />
+      <view class="menu-body">
+        <view class="menu-title">注册账号</view>
+        <view class="menu-sub">创建新的家庭同步账号</view>
+      </view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+  </view>
 
-  <block wx:elif="{{mode === 'create' || mode === 'join'}}">
-    <view class="card">
-      <view class="title">{{mode === 'create' ? '创建家庭' : '加入家庭'}}</view>
-      <view class="muted sub">创建家庭后把邀请码发给家人即可共享数据</view>
-      <block wx:if="{{mode === 'create'}}">
-        <view class="label">家庭名称</view>
+  <view wx:elif="{{mode === 'noFamily'}}" class="card menu-card">
+    <view class="menu-item" data-dialog="create" bindtap="onOpenDialog">
+      <image class="ico" src="/assets/icons/home_work_outlined_grey.png" />
+      <view class="menu-body">
+        <view class="menu-title">创建家庭</view>
+        <view class="menu-sub">创建一个新的共享家庭</view>
+      </view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+    <view class="menu-divider" />
+    <view class="menu-item" data-dialog="join" bindtap="onOpenDialog">
+      <image class="ico" src="/assets/icons/group_add_outlined_grey.png" />
+      <view class="menu-body">
+        <view class="menu-title">加入家庭</view>
+        <view class="menu-sub">使用邀请码加入已有家庭</view>
+      </view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+    <view class="menu-divider" />
+    <view class="menu-item" data-dialog="account" bindtap="onOpenDialog">
+      <image class="ico" src="/assets/icons/manage_accounts_outlined_grey.png" />
+      <view class="menu-body">
+        <view class="menu-title">账号信息</view>
+        <view class="menu-sub">{{email}}</view>
+      </view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+  </view>
+
+  <view wx:else class="card menu-card">
+    <view class="menu-item" data-dialog="familyInfo" bindtap="onOpenDialog">
+      <image class="ico" src="/assets/icons/home_outlined_grey.png" />
+      <view class="menu-body">
+        <view class="menu-title">家庭信息</view>
+        <view class="menu-sub">{{familyInfo.name || '家庭'}}</view>
+      </view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+    <view class="menu-divider" />
+    <view class="menu-item" bindtap="onCopyInvite">
+      <image class="ico" src="/assets/icons/key_outlined_grey.png" />
+      <view class="menu-body">
+        <view class="menu-title">邀请码</view>
+        <view class="menu-sub">{{familyInfo.invite_code}}</view>
+      </view>
+      <image class="arrow copy" src="/assets/icons/copy_outlined_grey.png" />
+    </view>
+    <view class="menu-divider" />
+    <view class="menu-item" data-dialog="members" bindtap="onOpenDialog">
+      <image class="ico" src="/assets/icons/groups_outlined_grey.png" />
+      <view class="menu-body">
+        <view class="menu-title">家庭成员</view>
+        <view class="menu-sub">{{memberCount}} 人</view>
+      </view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+    <view class="menu-divider" />
+    <view class="menu-item" bindtap="onSyncTap">
+      <image class="ico" src="/assets/icons/sync_grey.png" />
+      <view class="menu-body">
+        <view class="menu-title">立即同步</view>
+        <view class="menu-sub">同步位置、分类、物品和照片</view>
+      </view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+    <view class="menu-divider" />
+    <view class="menu-item" data-dialog="account" bindtap="onOpenDialog">
+      <image class="ico" src="/assets/icons/manage_accounts_outlined_grey.png" />
+      <view class="menu-body">
+        <view class="menu-title">账号管理</view>
+        <view class="menu-sub">{{email}}</view>
+      </view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+  </view>
+
+  <view wx:if="{{dialog}}" class="modal-mask" bindtap="onCloseDialog">
+    <view class="modal" catchtap="noop">
+      <view class="modal-title">{{dialogTitle}}</view>
+
+      <block wx:if="{{dialog === 'login' || dialog === 'register'}}">
+        <view class="modal-label">邮箱</view>
+        <input class="input" type="text" placeholder="your@email.com" value="{{email}}" bindinput="onEmailInput" />
+        <view class="modal-label">密码</view>
+        <input class="input" password="{{true}}" placeholder="{{dialog === 'register' ? '至少 8 位' : '请输入密码'}}" value="{{password}}" bindinput="onPasswordInput" />
+        <view class="modal-actions">
+          <view class="modal-btn cancel" bindtap="onCloseDialog">取消</view>
+          <view class="modal-btn confirm" bindtap="{{dialog === 'login' ? 'onLogin' : 'onRegister'}}">{{dialog === 'login' ? '登录' : '注册并登录'}}</view>
+        </view>
+      </block>
+
+      <block wx:elif="{{dialog === 'create'}}">
+        <view class="modal-label">家庭名称</view>
         <input class="input" placeholder="例如：我的家" value="{{familyName}}" bindinput="onFamilyNameInput" />
-        <button style="width:100%;margin-left:0;margin-right:0" class="btn-primary btn-gap" loading="{{busy}}" bindtap="onCreateFamily">创建家庭</button>
+        <view class="modal-actions">
+          <view class="modal-btn cancel" bindtap="onCloseDialog">取消</view>
+          <view class="modal-btn confirm" bindtap="onCreateFamily">创建家庭</view>
+        </view>
       </block>
-      <block wx:else>
-        <view class="label">邀请码</view>
-        <input class="input" placeholder="输入 8 位邀请码" value="{{inviteCode}}" bindinput="onInviteCodeInput" />
-        <button style="width:100%;margin-left:0;margin-right:0" class="btn-primary btn-gap" loading="{{busy}}" bindtap="onJoinFamily">加入家庭</button>
-      </block>
-      <view class="switch" data-mode="{{mode === 'create' ? 'join' : 'create'}}" bindtap="onModeTap">
-        {{mode === 'create' ? '已有邀请码？加入家庭' : '还没有家庭？创建家庭'}}
-      </view>
-    </view>
-  </block>
 
-  <block wx:else>
-    <view class="card">
-      <view class="title">{{familyInfo ? familyInfo.name : '家庭信息'}}</view>
-      <view wx:if="{{familyInfo}}" class="invite" bindtap="onCopyInvite">
-        <text class="muted">邀请码（点击复制）</text>
-        <view class="code">{{familyInfo.invite_code}}</view>
-      </view>
-      <view class="muted member">家庭成员：{{memberCount}} 人</view>
-      <button style="width:100%;margin-left:0;margin-right:0" class="btn-primary btn-gap" loading="{{busy}}" bindtap="onSyncTap">立即同步</button>
-      <button style="width:100%;margin-left:0;margin-right:0" class="btn-danger btn-gap" bindtap="onSignOutTap">退出登录</button>
+      <block wx:elif="{{dialog === 'join'}}">
+        <view class="modal-label">邀请码</view>
+        <input class="input" placeholder="输入 8 位邀请码" value="{{inviteCode}}" bindinput="onInviteCodeInput" />
+        <view class="modal-actions">
+          <view class="modal-btn cancel" bindtap="onCloseDialog">取消</view>
+          <view class="modal-btn confirm" bindtap="onJoinFamily">加入家庭</view>
+        </view>
+      </block>
+
+      <block wx:elif="{{dialog === 'account'}}">
+        <view class="modal-content">邮箱：{{email}}</view>
+        <view class="modal-actions">
+          <view class="modal-btn cancel" bindtap="onCloseDialog">关闭</view>
+          <view class="modal-btn confirm danger" bindtap="onSignOutTap">退出登录</view>
+        </view>
+      </block>
+
+      <block wx:elif="{{dialog === 'familyInfo'}}">
+        <view class="modal-content">家庭名称：{{familyInfo.name || '家庭'}}</view>
+        <view class="modal-actions">
+          <view class="modal-btn cancel" bindtap="onCloseDialog">关闭</view>
+        </view>
+      </block>
+
+      <block wx:elif="{{dialog === 'members'}}">
+        <view class="members">
+          <view wx:for="{{members}}" wx:key="user" class="member-row">
+            <view class="member-role">{{item.role || 'member'}}</view>
+            <view class="member-user">{{item.user}}</view>
+          </view>
+          <view wx:if="{{!members.length}}" class="modal-content">暂无成员</view>
+        </view>
+        <view class="modal-actions">
+          <view class="modal-btn cancel" bindtap="onCloseDialog">关闭</view>
+        </view>
+      </block>
     </view>
-  </block>
+  </view>
 </view>

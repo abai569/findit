@@ -1,0 +1,54 @@
+.page {
+  padding: 24rpx;
+  padding-bottom: 180rpx;
+}
+.list-card {
+  padding: 0 24rpx;
+}
+.list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 112rpx;
+  border-bottom: 1rpx solid #eef2f7;
+}
+.list-row:last-child {
+  border-bottom: none;
+}
+.row-main {
+  flex: 1;
+  min-width: 0;
+  font-size: 30rpx;
+  color: #1f1f1f;
+}
+.row-icon {
+  margin-right: 8rpx;
+}
+.row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.act {
+  width: 48rpx;
+  height: 48rpx;
+  padding: 12rpx;
+  box-sizing: content-box;
+}
+.handle {
+  width: 48rpx;
+  height: 48rpx;
+  padding: 12rpx;
+  box-sizing: content-box;
+}
+.empty {
+  text-align: center;
+  padding: 80rpx 0;
+  color: #757575;
+  font-size: 28rpx;
+}
