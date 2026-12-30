@@ -26,6 +26,17 @@ Page({
     });
   },
 
+  onStatTap(e) {
+    const routes = {
+      items: '/pages/search/index',
+      locations: '/pages/location-manage/index',
+      categories: '/pages/category-manage/index',
+      backups: '/pages/management/index',
+    };
+    const url = routes[e.currentTarget.dataset.target];
+    if (url) wx.navigateTo({ url });
+  },
+
   onManagementTap() {
     wx.navigateTo({ url: '/pages/management/index' });
   },

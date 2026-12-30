@@ -49,7 +49,7 @@ class WebDAVService {
     final prefs = await SharedPreferences.getInstance();
     final encrypted = prefs.getString(_prefsKey);
     if (encrypted == null) return null;
-    
+
     try {
       final decrypted = _encryption.decrypt(encrypted);
       final config = jsonDecode(decrypted) as Map<String, dynamic>;
@@ -84,7 +84,8 @@ class WebDAVService {
     if (trimmed.isEmpty) return _defaultBackupDir;
     final collapsed = trimmed.replaceAll(RegExp(r'/+'), '/');
     if (collapsed == '/') return '/';
-    final withLeadingSlash = collapsed.startsWith('/') ? collapsed : '/$collapsed';
+    final withLeadingSlash =
+        collapsed.startsWith('/') ? collapsed : '/$collapsed';
     return withLeadingSlash.replaceFirst(RegExp(r'/+$'), '');
   }
 
@@ -139,16 +140,67 @@ class WebDAVService {
     return metadata?['last_sync_version'] as int? ?? 0;
   }
 
-  Future<String> _generateBackupFileName(int version) async {
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
-    return 'findit_backup_v${version}_$timestamp.json.enc';
+  static String _pad(int value) => value.toString().padLeft(2, '0');
+
+  static String _displayTime(DateTime dt) {
+    return '${dt.year}-${_pad(dt.month)}-${_pad(dt.day)} '
+        '${_pad(dt.hour)}:${_pad(dt.minute)}:${_pad(dt.second)}';
+  }
+
+  static String backupDisplayName(String fileName) {
+    final modern = RegExp(
+      r'^findit_backup_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})\.json\.enc$',
+    ).firstMatch(fileName);
+    if (modern != null) {
+      return '${modern.group(1)}-${modern.group(2)}-${modern.group(3)} '
+          '${modern.group(4)}:${modern.group(5)}:${modern.group(6)}';
+    }
+    final legacy = RegExp(
+      r'^findit_backup_v\d+_(\d{13})\.json\.enc$',
+    ).firstMatch(fileName);
+    if (legacy != null) {
+      return _displayTime(
+        DateTime.fromMillisecondsSinceEpoch(int.parse(legacy.group(1)!)),
+      );
+    }
+    return fileName;
+  }
+
+  static DateTime _backupSortTime(String fileName) {
+    final modern = RegExp(
+      r'^findit_backup_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})\.json\.enc$',
+    ).firstMatch(fileName);
+    if (modern != null) {
+      return DateTime(
+        int.parse(modern.group(1)!),
+        int.parse(modern.group(2)!),
+        int.parse(modern.group(3)!),
+        int.parse(modern.group(4)!),
+        int.parse(modern.group(5)!),
+        int.parse(modern.group(6)!),
+      );
+    }
+    final legacy = RegExp(
+      r'^findit_backup_v\d+_(\d{13})\.json\.enc$',
+    ).firstMatch(fileName);
+    if (legacy != null) {
+      return DateTime.fromMillisecondsSinceEpoch(int.parse(legacy.group(1)!));
+    }
+    return DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  Future<String> _generateBackupFileName() async {
+    final now = DateTime.now();
+    return 'findit_backup_'
+        '${now.year}${_pad(now.month)}${_pad(now.day)}_'
+        '${_pad(now.hour)}${_pad(now.minute)}${_pad(now.second)}.json.enc';
   }
 
   Future<String> backup() async {
     final client = await getClient();
     final version = await _getBackupVersion();
     final backupVersion = version + 1;
-    final fileName = await _generateBackupFileName(backupVersion);
+    final fileName = await _generateBackupFileName();
 
     try {
       // Export data
@@ -163,7 +215,7 @@ class WebDAVService {
       final metadata = Map<String, dynamic>.from(
         await _dbService.getSyncMetadata() ?? const <String, dynamic>{},
       );
-      
+
       metadata['backup_time'] = DateTime.now().toIso8601String();
       metadata['last_sync_version'] = backupVersion;
 
@@ -181,9 +233,8 @@ class WebDAVService {
           final imageRef = 'image_${imageIndex++}';
           final backupImage = await _imageService.prepareBackupBytes(file);
           images[imageRef] = {
-            'extension': backupImage.compressed
-                ? '.jpg'
-                : _fileExtension(imagePath),
+            'extension':
+                backupImage.compressed ? '.jpg' : _fileExtension(imagePath),
             'data': base64Encode(backupImage.bytes),
           };
           imageRefs.add(imageRef);
@@ -232,21 +283,38 @@ class WebDAVService {
     }
   }
 
+  Future<int> countBackupFiles() async {
+    final client = await getClient();
+    final files = await client.readDir(_backupDir);
+    return files
+        .where(
+          (f) =>
+              (f.name ?? '').startsWith('findit_backup_') &&
+              (f.name ?? '').endsWith('.enc'),
+        )
+        .length;
+  }
+
   Future<String> restore(String? fileName) async {
     final client = await getClient();
 
     if (fileName == null) {
       final files = await client.readDir(_backupDir);
       final backupFiles = files
-          .where((f) => (f.name ?? '').startsWith('findit_backup_') && 
-                       (f.name ?? '').endsWith('.enc'))
+          .where((f) =>
+              (f.name ?? '').startsWith('findit_backup_') &&
+              (f.name ?? '').endsWith('.enc'))
           .toList();
-      
+
       if (backupFiles.isEmpty) {
         throw Exception('没有找到备份文件');
       }
-      
-      backupFiles.sort((a, b) => (b.name ?? '').compareTo(a.name ?? ''));
+
+      backupFiles.sort(
+        (a, b) => _backupSortTime(b.name ?? '').compareTo(
+          _backupSortTime(a.name ?? ''),
+        ),
+      );
       fileName = backupFiles.first.name;
     }
 
@@ -387,7 +455,8 @@ class WebDAVService {
 
   String _fileExtension(String path) {
     final normalizedPath = path.replaceAll('\\', '/');
-    final fileName = normalizedPath.substring(normalizedPath.lastIndexOf('/') + 1);
+    final fileName =
+        normalizedPath.substring(normalizedPath.lastIndexOf('/') + 1);
     final dotIndex = fileName.lastIndexOf('.');
     return dotIndex <= 0 ? '.jpg' : fileName.substring(dotIndex);
   }
@@ -400,12 +469,20 @@ class WebDAVService {
   Future<List<String>> listBackups() async {
     final client = await getClient();
     final files = await client.readDir(_backupDir);
-    return files
-        .where((f) => (f.name ?? '').startsWith('findit_backup_') && 
-                     (f.name ?? '').endsWith('.enc'))
+    final names = files
         .map((f) => f.name ?? '')
-        .where((name) => name.isNotEmpty)
+        .where(
+          (name) => name.startsWith('findit_backup_') && name.endsWith('.enc'),
+        )
         .toList();
+    names.sort((a, b) => _backupSortTime(b).compareTo(_backupSortTime(a)));
+    return names;
+  }
+
+  Future<void> deleteBackup(String fileName) async {
+    final client = await getClient();
+    await client.remove(_backupPath(fileName));
+    await _dbService.deleteBackupHistory(fileName);
   }
 
   Future<bool> testConnection() async {

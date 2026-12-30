@@ -69,14 +69,14 @@ class AppProvider with ChangeNotifier {
       imagePaths: imagePaths,
       notes: notes,
     );
-    
+
     await _db.insertItem(item);
     try {
       await loadAllData();
     } catch (e) {
       debugPrint('刷新物品数据失败：$e');
     }
-    
+
     if (_hasWebDAVConfig) {
       try {
         await _webdav.backup();
@@ -126,7 +126,6 @@ class AppProvider with ChangeNotifier {
         }
       }
     }
-    
   }
 
   Future<void> deleteItem(int id) async {
@@ -150,7 +149,7 @@ class AppProvider with ChangeNotifier {
         }
       }
     }
-    
+
     if (_hasWebDAVConfig) {
       try {
         await _webdav.backup();
@@ -204,7 +203,8 @@ class AppProvider with ChangeNotifier {
     await _refreshAfterStructureChange();
   }
 
-  Future<void> updateCategory(ItemCategory category, {
+  Future<void> updateCategory(
+    ItemCategory category, {
     required String name,
   }) async {
     await _db.updateCategory(
@@ -254,7 +254,8 @@ class AppProvider with ChangeNotifier {
   }
 
   Future<void> _syncAfterChange() async {
-    if (!FamilySyncService.isConfigured || _familySync.currentUser == null) return;
+    if (!FamilySyncService.isConfigured || _familySync.currentUser == null)
+      return;
     try {
       await _familySync.sync();
       await loadAllData();
@@ -343,7 +344,7 @@ class AppProvider with ChangeNotifier {
       final fileName = await _webdav.backup();
       _backupHistory = await _db.getBackupHistory();
       notifyListeners();
-      return '备份成功：$fileName';
+      return '备份成功：${WebDAVService.backupDisplayName(fileName)}';
     } catch (e) {
       throw Exception('备份失败：$e');
     }
@@ -363,6 +364,12 @@ class AppProvider with ChangeNotifier {
 
   Future<List<String>> listBackups() async {
     return await _webdav.listBackups();
+  }
+
+  Future<void> deleteBackup(String fileName) async {
+    await _webdav.deleteBackup(fileName);
+    _backupHistory = await _db.getBackupHistory();
+    notifyListeners();
   }
 
   String getLocationName(int locationId) {

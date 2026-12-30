@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/app_provider.dart';
+import '../../../services/webdav_service.dart';
 
 class BackupDialog extends StatefulWidget {
   const BackupDialog({super.key});
@@ -25,7 +26,7 @@ class _BackupDialogState extends State<BackupDialog> {
     final metadata = await provider.listBackups();
     if (metadata.isNotEmpty) {
       setState(() {
-        _lastBackupTime = metadata.first;
+        _lastBackupTime = WebDAVService.backupDisplayName(metadata.first);
       });
     }
   }
@@ -45,7 +46,7 @@ class _BackupDialogState extends State<BackupDialog> {
           const SizedBox(height: 8),
           _buildInfoItem('• 数据将加密后上传到 WebDAV'),
           _buildInfoItem('• 自动增量备份，节省空间'),
-          _buildInfoItem('• 保留最近 5 个备份版本'),
+          _buildInfoItem('• 可在「恢复数据」中管理或删除备份'),
           _buildInfoItem('• 每次添加/修改后自动备份'),
           const SizedBox(height: 16),
           if (_lastBackupTime != null) ...[

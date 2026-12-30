@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../providers/app_provider.dart';
 import '../../services/family_sync_service.dart';
+import '../../services/webdav_service.dart';
 import '../home/widgets/home_ad_banner.dart';
+import '../search/search_screen.dart';
 import 'data_management_screen.dart';
 import 'widgets/backup_dialog.dart';
 import 'widgets/family_sync_dialog.dart';
@@ -24,7 +26,7 @@ class SettingsScreen extends StatelessWidget {
           children: [
             const HomeAdBanner(placement: 'settings_top'),
             const SizedBox(height: 16),
-            _buildStatsCard(provider),
+            _buildStatsCard(context, provider),
             const SizedBox(height: 16),
             Card(
               child: ListTile(
@@ -256,7 +258,7 @@ class _AboutScreenState extends State<AboutScreen> {
   }
 }
 
-Widget _buildStatsCard(AppProvider provider) {
+Widget _buildStatsCard(BuildContext context, AppProvider provider) {
   return Card(
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 18),
@@ -268,24 +270,45 @@ Widget _buildStatsCard(AppProvider provider) {
             '物品',
             provider.items.length,
             const Color(0xFF2878B5),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const SearchScreen(autofocus: false),
+              ),
+            ),
           ),
           _StatItem(
             Icons.location_on,
             '位置',
             provider.locations.length,
             const Color(0xFF2E8B57),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const LocationManagementScreen(),
+              ),
+            ),
           ),
           _StatItem(
             Icons.category,
             '分类',
             provider.categories.length,
             const Color(0xFFD97706),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const CategoryManagementScreen(),
+              ),
+            ),
           ),
-          _StatItem(
-            Icons.backup,
-            '备份',
-            provider.backupHistory.length,
-            const Color(0xFF168A8A),
+          _BackupStatItem(
+            fallback: provider.backupHistory.length,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ManagementCenterScreen(),
+              ),
+            ),
           ),
         ],
       ),
@@ -294,30 +317,78 @@ Widget _buildStatsCard(AppProvider provider) {
 }
 
 class _StatItem extends StatelessWidget {
-  const _StatItem(this.icon, this.label, this.value, this.color);
+  const _StatItem(
+    this.icon,
+    this.label,
+    this.value,
+    this.color, {
+    this.onTap,
+  });
 
   final IconData icon;
   final String label;
   final int value;
   final Color color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(icon, color: color),
-        const SizedBox(height: 6),
-        Text(
-          '$value',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Column(
+          children: [
+            Icon(icon, color: color),
+            const SizedBox(height: 6),
+            Text(
+              '$value',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(label,
+                style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+          ],
         ),
-        const SizedBox(height: 2),
-        Text(label, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-      ],
+      ),
+    );
+  }
+}
+
+class _BackupStatItem extends StatefulWidget {
+  const _BackupStatItem({required this.fallback, this.onTap});
+
+  final int fallback;
+  final VoidCallback? onTap;
+
+  @override
+  State<_BackupStatItem> createState() => _BackupStatItemState();
+}
+
+class _BackupStatItemState extends State<_BackupStatItem> {
+  int? _count;
+
+  @override
+  void initState() {
+    super.initState();
+    WebDAVService().countBackupFiles().then((count) {
+      if (mounted) setState(() => _count = count);
+    }).catchError((_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _StatItem(
+      Icons.backup,
+      '备份',
+      _count ?? widget.fallback,
+      const Color(0xFF168A8A),
+      onTap: widget.onTap,
     );
   }
 }

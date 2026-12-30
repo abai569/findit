@@ -2,22 +2,22 @@
   <ad-banner ad="{{ad}}" />
 
   <view class="card stats-card">
-    <view class="stat">
+    <view class="stat" data-target="items" bindtap="onStatTap" hover-class="stat-hover">
       <image class="stat-icon" src="/assets/icons/inventory_2_2878b5.png" />
       <view class="num" style="color:#2878B5">{{stats.items}}</view>
       <view class="stat-label">物品</view>
     </view>
-    <view class="stat">
+    <view class="stat" data-target="locations" bindtap="onStatTap" hover-class="stat-hover">
       <image class="stat-icon" src="/assets/icons/location_on_2e8b57.png" />
       <view class="num" style="color:#2E8B57">{{stats.locations}}</view>
       <view class="stat-label">位置</view>
     </view>
-    <view class="stat">
+    <view class="stat" data-target="categories" bindtap="onStatTap" hover-class="stat-hover">
       <image class="stat-icon" src="/assets/icons/category_d97706.png" />
       <view class="num" style="color:#D97706">{{stats.categories}}</view>
       <view class="stat-label">分类</view>
     </view>
-    <view class="stat">
+    <view class="stat" data-target="backups" bindtap="onStatTap" hover-class="stat-hover">
       <image class="stat-icon" src="/assets/icons/backup_168a8a.png" />
       <view class="num" style="color:#168A8A">{{stats.backups}}</view>
       <view class="stat-label">备份</view>

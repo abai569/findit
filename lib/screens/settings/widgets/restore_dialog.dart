@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/app_provider.dart';
+import '../../../services/webdav_service.dart';
 
 class RestoreDialog extends StatefulWidget {
   const RestoreDialog({super.key});
@@ -12,6 +13,7 @@ class RestoreDialog extends StatefulWidget {
 class _RestoreDialogState extends State<RestoreDialog> {
   bool _isLoading = true;
   bool _isRestoring = false;
+  bool _isDeleting = false;
   List<String> _backups = [];
   String? _selectedBackup;
   String? _loadError;
@@ -24,7 +26,7 @@ class _RestoreDialogState extends State<RestoreDialog> {
     _loadBackups();
   }
 
-  Future<void> _loadBackups() async {
+  Future<void> _loadBackups({bool keepSelection = false}) async {
     setState(() {
       _isLoading = true;
       _loadError = null;
@@ -32,10 +34,11 @@ class _RestoreDialogState extends State<RestoreDialog> {
 
     try {
       final provider = context.read<AppProvider>();
+      final previous = _selectedBackup;
       _backups = await provider.listBackups();
-      if (_backups.isNotEmpty) {
-        _selectedBackup = _backups.first;
-      }
+      _selectedBackup = keepSelection && _backups.contains(previous)
+          ? previous
+          : (_backups.isNotEmpty ? _backups.first : null);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -56,7 +59,7 @@ class _RestoreDialogState extends State<RestoreDialog> {
     return PopScope(
       canPop: !_isRestoring,
       child: AlertDialog(
-        title: const Text('恢复数据'),
+        title: const Text('备份管理'),
         content: SizedBox(
           width: double.maxFinite,
           child: _buildContent(),
@@ -69,11 +72,10 @@ class _RestoreDialogState extends State<RestoreDialog> {
             ),
           if (!_isRestoring && _restoreMessage == null)
             FilledButton.icon(
-              onPressed: (_isLoading ||
-                      _backups.isEmpty ||
-                      _selectedBackup == null)
-                  ? null
-                  : () => _startRestore(),
+              onPressed:
+                  (_isLoading || _backups.isEmpty || _selectedBackup == null)
+                      ? null
+                      : () => _startRestore(),
               icon: const Icon(Icons.restore),
               label: const Text('恢复'),
             ),
@@ -110,7 +112,8 @@ class _RestoreDialogState extends State<RestoreDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('选择要恢复的备份:', style: TextStyle(fontWeight: FontWeight.bold)),
+        const Text('选择要恢复或删除的备份:',
+            style: TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Container(
           constraints: const BoxConstraints(maxHeight: 300),
@@ -119,15 +122,24 @@ class _RestoreDialogState extends State<RestoreDialog> {
             itemCount: _backups.length,
             itemBuilder: (context, index) {
               final backup = _backups[index];
-              return RadioListTile<String>(
-                value: backup,
-                groupValue: _selectedBackup,
-                onChanged: (value) => setState(() => _selectedBackup = value),
+              return ListTile(
+                selected: backup == _selectedBackup,
+                leading: Icon(
+                  Icons.backup_outlined,
+                  size: 20,
+                  color: backup == _selectedBackup
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.grey,
+                ),
                 title: Text(
-                  backup,
-                  style: const TextStyle(fontSize: 12),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  WebDAVService.backupDisplayName(backup),
+                  style: const TextStyle(fontSize: 14),
+                ),
+                onTap: () => setState(() => _selectedBackup = backup),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline, color: Colors.red),
+                  tooltip: '删除备份',
+                  onPressed: _isDeleting ? null : () => _confirmDelete(backup),
                 ),
               );
             },
@@ -181,9 +193,8 @@ class _RestoreDialogState extends State<RestoreDialog> {
   }
 
   Widget _buildRestoreResult() {
-    final color = _restoreSucceeded
-        ? Colors.green
-        : Theme.of(context).colorScheme.error;
+    final color =
+        _restoreSucceeded ? Colors.green : Theme.of(context).colorScheme.error;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -251,6 +262,44 @@ class _RestoreDialogState extends State<RestoreDialog> {
       }
     } finally {
       if (mounted) setState(() => _isRestoring = false);
+    }
+  }
+
+  Future<void> _confirmDelete(String fileName) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('确认删除'),
+        content: Text(
+          '确定删除 ${WebDAVService.backupDisplayName(fileName)} 的备份？\n\n删除后无法恢复。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isDeleting = true);
+    try {
+      await context.read<AppProvider>().deleteBackup(fileName);
+      await _loadBackups(keepSelection: true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('删除失败：$e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
     }
   }
 }

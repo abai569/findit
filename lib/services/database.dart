@@ -644,6 +644,15 @@ class DatabaseService {
     await _cleanupOldBackups(db);
   }
 
+  Future<void> deleteBackupHistory(String fileName) async {
+    final db = await database;
+    await db.delete(
+      'backup_history',
+      where: 'file_name = ?',
+      whereArgs: [fileName],
+    );
+  }
+
   Future<void> _cleanupOldBackups(Database db) async {
     final result = await db.rawQuery(
       'SELECT id FROM backup_history ORDER BY backup_version DESC LIMIT 5 OFFSET 5',
