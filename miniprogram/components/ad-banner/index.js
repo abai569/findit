@@ -4,21 +4,38 @@ const adService = require('../../services/ad');
 Component({
   properties: {
     ad: { type: Object, value: null },
+    ads: { type: Array, value: [] },
   },
   data: {
-    imageUrl: '',
+    list: [],
+    imageUrls: [],
+    failed: [],
+    current: 0,
   },
   observers: {
-    ad(value) {
-      this.setData({ imageUrl: adService.adImageUrl(value) });
+    'ad, ads': function (ad, ads) {
+      const list = ads && ads.length ? ads : ad ? [ad] : [];
+      this.setData({
+        list: list,
+        imageUrls: list.map((item) => adService.adImageUrl(item)),
+        failed: list.map(() => false),
+        current: 0,
+      });
     },
   },
   methods: {
-    onImageError() {
-      this.setData({ imageUrl: '' });
+    onImageError(e) {
+      const idx = Number((e.currentTarget.dataset || {}).index || 0);
+      const failed = this.data.failed.slice();
+      failed[idx] = true;
+      this.setData({ failed: failed });
     },
-    onTap() {
-      const ad = this.properties.ad;
+    onSwiperChange(e) {
+      this.setData({ current: Number(e.detail.current || 0) });
+    },
+    onTap(e) {
+      const idx = Number((e.currentTarget.dataset || {}).index || 0);
+      const ad = this.data.list[idx];
       if (!ad) return;
       const url = ad.target_url || '';
       if (/^https:\/\//i.test(url)) {

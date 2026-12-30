@@ -8,7 +8,7 @@ Page({
   data: {
     loggedIn: false,
     hasFamily: false,
-    ad: null,
+    ads: [],
     locations: [],
     categories: [],
     selectedLocation: '',
@@ -48,7 +48,7 @@ Page({
   },
 
   refresh() {
-    ad.getAd('home_top').then((banner) => this.setData({ ad: banner }));
+    ad.getAds('home_top').then((banners) => this.setData({ ads: banners }));
 
     const locations = [{ sync_id: '', name: '全部', icon: '' }].concat(
       repo.activeLocations()

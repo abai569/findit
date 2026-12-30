@@ -79,45 +79,98 @@ function trySync() {
     .catch(() => ({ ok: false }));
 }
 
-function ensureDefaults() {
-  if (!pb.isLoggedIn() || !store.getFamilyId()) return Promise.resolve();
+function buildDefaults(remoteLocations, remoteCategories) {
   const locations = store.getLocations();
   const categories = store.getCategories();
-  if (locations.length && categories.length) return Promise.resolve();
   const familyId = store.getFamilyId();
   const ts = util.nowIso();
   if (!locations.length) {
     store.setLocations(
-      constants.DEFAULT_LOCATIONS.map((name, idx) => ({
-        id: '',
-        sync_id: util.uuid(),
-        family: familyId,
-        name: name,
-        parent: '',
-        sort_order: idx,
-        is_deleted: false,
-        updated: ts,
-        dirty: true,
-      }))
+      constants.DEFAULT_LOCATIONS.map((name, idx) => {
+        const hit = (remoteLocations || []).filter((r) => r.name === name)[0];
+        return hit
+          ? {
+              id: hit.id,
+              sync_id: hit.sync_id,
+              family: familyId,
+              name: hit.name,
+              parent: '',
+              sort_order: hit.sort_order || idx,
+              is_deleted: false,
+              updated: hit.updated,
+              dirty: false,
+            }
+          : {
+              id: '',
+              sync_id: util.uuid(),
+              family: familyId,
+              name: name,
+              parent: '',
+              sort_order: idx,
+              is_deleted: false,
+              updated: ts,
+              dirty: true,
+            };
+      })
     );
   }
   if (!categories.length) {
     store.setCategories(
-      constants.DEFAULT_CATEGORIES.map((c, idx) => ({
-        id: '',
-        sync_id: util.uuid(),
-        family: familyId,
-        name: c.name,
-        icon: c.icon,
-        color: c.color,
-        sort_order: idx,
-        is_deleted: false,
-        updated: ts,
-        dirty: true,
-      }))
+      constants.DEFAULT_CATEGORIES.map((c, idx) => {
+        const hit = (remoteCategories || []).filter((r) => r.name === c.name)[0];
+        return hit
+          ? {
+              id: hit.id,
+              sync_id: hit.sync_id,
+              family: familyId,
+              name: hit.name,
+              icon: hit.icon || c.icon,
+              color: hit.color || c.color,
+              sort_order: hit.sort_order || idx,
+              is_deleted: false,
+              updated: hit.updated,
+              dirty: false,
+            }
+          : {
+              id: '',
+              sync_id: util.uuid(),
+              family: familyId,
+              name: c.name,
+              icon: c.icon,
+              color: c.color,
+              sort_order: idx,
+              is_deleted: false,
+              updated: ts,
+              dirty: true,
+            };
+      })
     );
   }
-  return trySync();
+}
+
+function ensureDefaults() {
+  if (!pb.isLoggedIn() || !store.getFamilyId()) return Promise.resolve();
+  if (store.getLocations().length && store.getCategories().length) {
+    return Promise.resolve();
+  }
+  const familyId = store.getFamilyId();
+  const filter = "family = '" + util.escapeFilter(familyId) + "'";
+  // 先查云端同名记录并复用 sync_id，避免清缓存/换设备后重复生成默认分类和位置
+  return Promise.all([
+    pb.list('locations', { filter: filter, perPage: 200 }),
+    pb.list('categories', { filter: filter, perPage: 200 }),
+  ])
+    .then((res) => {
+      buildDefaults(
+        (res[0] || []).filter((r) => !r.is_deleted),
+        (res[1] || []).filter((r) => !r.is_deleted)
+      );
+      return trySync();
+    })
+    .catch(() => {
+      buildDefaults([], []);
+      return trySync();
+    });
 }
 
 function saveLocation(name, syncId) {
@@ -258,6 +311,34 @@ function categoryInfo(syncId) {
   return cat || null;
 }
 
+function reorderStructure(key, orderedSyncIds) {
+  const rows = key === 'locations' ? store.getLocations() : store.getCategories();
+  const order = {};
+  (orderedSyncIds || []).forEach((id, idx) => {
+    order[id] = idx;
+  });
+  const ts = util.nowIso();
+  rows.forEach((r) => {
+    if (r.is_deleted || order[r.sync_id] === undefined) return;
+    if (r.sort_order !== order[r.sync_id]) {
+      r.sort_order = order[r.sync_id];
+      r.updated = ts;
+      r.dirty = true;
+    }
+  });
+  if (key === 'locations') store.setLocations(rows);
+  else store.setCategories(rows);
+  return trySync();
+}
+
+function reorderLocations(orderedSyncIds) {
+  return reorderStructure('locations', orderedSyncIds);
+}
+
+function reorderCategories(orderedSyncIds) {
+  return reorderStructure('categories', orderedSyncIds);
+}
+
 module.exports = {
   activeLocations,
   activeCategories,
@@ -266,8 +347,10 @@ module.exports = {
   ensureDefaults,
   saveLocation,
   deleteLocation,
+  reorderLocations,
   saveCategory,
   deleteCategory,
+  reorderCategories,
   saveItem,
   deleteItem,
   resolvePhotoUrls,

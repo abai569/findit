@@ -1,5 +1,58 @@
-<view wx:if="{{ad}}" class="ad-banner" style="background:{{ad.background_color || '#E8EEF3'}}" bindtap="onTap">
-  <image wx:if="{{imageUrl}}" class="ad-image" src="{{imageUrl}}" mode="widthFix" binderror="onImageError" />
-  <view wx:else class="ad-placeholder">{{ad.title}}</view>
-  <view class="ad-label">广告</view>
+<view wx:if="{{list.length}}" class="ad-wrap">
+  <swiper
+    wx:if="{{list.length > 1}}"
+    class="ad-swiper"
+    autoplay="{{true}}"
+    circular="{{true}}"
+    interval="4000"
+    duration="400"
+    bindchange="onSwiperChange"
+  >
+    <swiper-item wx:for="{{list}}" wx:key="id">
+      <view
+        class="ad-banner"
+        style="background:{{item.background_color || '#E8EEF3'}}"
+        data-index="{{index}}"
+        bindtap="onTap"
+      >
+        <image
+          wx:if="{{imageUrls[index] && !failed[index]}}"
+          class="ad-image"
+          src="{{imageUrls[index]}}"
+          mode="aspectFit"
+          data-index="{{index}}"
+          binderror="onImageError"
+        />
+        <view wx:else class="ad-placeholder">{{item.title}}</view>
+        <view class="ad-label">广告</view>
+      </view>
+    </swiper-item>
+  </swiper>
+
+  <view
+    wx:else
+    class="ad-banner"
+    style="background:{{list[0].background_color || '#E8EEF3'}}"
+    data-index="0"
+    bindtap="onTap"
+  >
+    <image
+      wx:if="{{imageUrls[0] && !failed[0]}}"
+      class="ad-image"
+      src="{{imageUrls[0]}}"
+      mode="aspectFit"
+      data-index="0"
+      binderror="onImageError"
+    />
+    <view wx:else class="ad-placeholder">{{list[0].title}}</view>
+    <view class="ad-label">广告</view>
+  </view>
+
+  <view wx:if="{{list.length > 1}}" class="ad-dots">
+    <view
+      wx:for="{{list}}"
+      wx:key="id"
+      class="ad-dot {{current == index ? 'active' : ''}}"
+    ></view>
+  </view>
 </view>

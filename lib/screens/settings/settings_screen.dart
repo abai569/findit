@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../providers/app_provider.dart';
 import '../../services/family_sync_service.dart';
@@ -368,15 +369,30 @@ class _FamilyStatItem extends StatefulWidget {
 }
 
 class _FamilyStatItemState extends State<_FamilyStatItem> {
-  int _count = 0;
+  static const _cacheKey = 'findit_family_count';
+  static int? _memoryCount;
+  int _count = _memoryCount ?? 0;
+  bool _fetched = false;
 
   @override
   void initState() {
     super.initState();
+    if (_memoryCount == null) {
+      SharedPreferences.getInstance().then((prefs) {
+        final cached = prefs.getInt(_cacheKey);
+        if (!mounted || _fetched || cached == null) return;
+        _memoryCount = cached;
+        setState(() => _count = cached);
+      }).catchError((_) {});
+    }
     FamilySyncService().getFamily().then((family) {
-      if (!mounted) return;
-      final members = family?['members'] as List?;
-      setState(() => _count = members?.length ?? 0);
+      _fetched = true;
+      final count = (family?['members'] as List?)?.length ?? 0;
+      _memoryCount = count;
+      SharedPreferences.getInstance()
+          .then((prefs) => prefs.setInt(_cacheKey, count))
+          .catchError((_) {});
+      if (mounted && _count != count) setState(() => _count = count);
     }).catchError((_) {});
   }
 

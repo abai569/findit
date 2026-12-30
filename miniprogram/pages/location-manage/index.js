@@ -65,4 +65,29 @@ Page({
           .catch((err) => util.toast(err.message));
       });
   },
+
+  onSort(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const list = this.data.locations;
+    if (list.length < 2) return;
+    const options = idx === 0 ? ['下移'] : idx === list.length - 1 ? ['上移'] : ['上移', '下移'];
+    wx.showActionSheet({
+      itemList: options,
+      success: (res) => {
+        const to = options[res.tapIndex] === '上移' ? idx - 1 : idx + 1;
+        if (to < 0 || to >= list.length) return;
+        const ids = list.map((l) => l.sync_id);
+        const tmp = ids[idx];
+        ids[idx] = ids[to];
+        ids[to] = tmp;
+        repo
+          .reorderLocations(ids)
+          .then(() => {
+            this.refresh();
+            util.toast('顺序已保存');
+          })
+          .catch((err) => util.toast(err.message));
+      },
+    });
+  },
 });

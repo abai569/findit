@@ -576,6 +576,29 @@ class DatabaseService {
     });
   }
 
+  /// 把同名结构合并到保留行，并把物品引用重定向过去后删除多余行。
+  Future<void> mergeDuplicateStructure(
+    String table,
+    int keepId,
+    List<int> removeIds,
+  ) async {
+    if (removeIds.isEmpty) return;
+    final column = table == 'locations' ? 'location_id' : 'category_id';
+    final db = await database;
+    await db.transaction((txn) async {
+      for (final id in removeIds) {
+        if (id == keepId) continue;
+        await txn.update(
+          'items',
+          {column: keepId},
+          where: '$column = ?',
+          whereArgs: [id],
+        );
+        await txn.delete(table, where: 'id = ?', whereArgs: [id]);
+      }
+    });
+  }
+
   Future<void> _upsertSyncRow(
     DatabaseExecutor db,
     String table,

@@ -242,9 +242,27 @@ class FamilySyncService {
   }
 
   Future<void> _replaceWithRemoteFamily(String familyId) async {
-    final remoteLocations = await _getFamilyRecords('locations', familyId);
-    final remoteCategories = await _getFamilyRecords('categories', familyId);
+    var remoteLocations = await _getFamilyRecords('locations', familyId);
+    var remoteCategories = await _getFamilyRecords('categories', familyId);
     final remoteItems = await _getFamilyRecords('items', familyId);
+    remoteLocations.sort(
+      (a, b) => (a['created'] as String? ?? '').compareTo(
+        b['created'] as String? ?? '',
+      ),
+    );
+    remoteCategories.sort(
+      (a, b) => (a['created'] as String? ?? '').compareTo(
+        b['created'] as String? ?? '',
+      ),
+    );
+    final seenLocNames = <String>{};
+    remoteLocations = remoteLocations
+        .where((r) => seenLocNames.add(r['name'] as String? ?? ''))
+        .toList();
+    final seenCatNames = <String>{};
+    remoteCategories = remoteCategories
+        .where((r) => seenCatNames.add(r['name'] as String? ?? ''))
+        .toList();
 
     final locations = <Map<String, dynamic>>[];
     final locationIds = <String, int>{};
@@ -324,22 +342,97 @@ class FamilySyncService {
     return records.map((record) => record.toJson()).toList();
   }
 
+  Map<String, dynamic> _remoteStructureRow(
+    String table,
+    Map<String, dynamic> remote,
+  ) =>
+      {
+        'sync_id': remote['sync_id'],
+        'name': remote['name'],
+        'sort_order': remote['sort_order'] ?? 0,
+        'updated_at': remote['updated'],
+        'is_deleted': remote['is_deleted'] == true ? 1 : 0,
+        if (table == 'locations') 'parent_id': null,
+        if (table == 'categories') ...{
+          'icon': remote['icon'],
+          'color': remote['color'],
+        },
+      };
+
   Future<List<Map<String, dynamic>>> _mergeStructure({
     required String table,
     required String familyId,
     required List<Map<String, dynamic>> localRows,
     required List<Map<String, dynamic>> remoteRows,
   }) async {
-    final localById = {
-      for (final row in localRows) row['sync_id'] as String: row,
-    };
-    final remoteById = {
-      for (final row in remoteRows) row['sync_id'] as String: row,
-    };
+    // 云端同名记录只认最早创建的一条，并按 sync_id 建索引
+    final sortedRemote = remoteRows.toList()
+      ..sort(
+        (a, b) => (a['created'] as String? ?? '').compareTo(
+          b['created'] as String? ?? '',
+        ),
+      );
+    final remoteByName = <String, Map<String, dynamic>>{};
+    final remoteBySyncId = <String, Map<String, dynamic>>{};
+    for (final row in sortedRemote) {
+      if (row['is_deleted'] == true) continue;
+      final name = (row['name'] as String? ?? '').trim();
+      if (name.isNotEmpty) remoteByName.putIfAbsent(name, () => row);
+      final syncId = row['sync_id'] as String? ?? '';
+      if (syncId.isNotEmpty) remoteBySyncId.putIfAbsent(syncId, () => row);
+    }
+
+    // 同步前先按名称检测云端：已有同名分类/位置就跳过上传，本地直接复用云端记录。
+    // 只有云端不存在同名时才把本地记录推上去，避免"先同步再合并"造成云端冗余。
+    final effectiveLocal = <String, Map<String, dynamic>>{};
+    final skippedSyncIds = <String>{};
+    final keepIdsByTarget = <String, int>{};
+    final duplicateIdsByTarget = <String, List<int>>{};
+    for (final row in localRows) {
+      final syncId = row['sync_id'] as String;
+      final name = (row['name'] as String? ?? '').trim();
+      final remoteSameSync = remoteBySyncId[syncId];
+      final remoteSameName = name.isEmpty ? null : remoteByName[name];
+      if (remoteSameSync == null && remoteSameName != null) {
+        final targetSyncId = remoteSameName['sync_id'] as String;
+        skippedSyncIds.add(targetSyncId);
+        final localId = row['id'] as int?;
+        if (localId != null) {
+          final keep = keepIdsByTarget[targetSyncId];
+          if (keep == null) {
+            keepIdsByTarget[targetSyncId] = localId;
+          } else {
+            duplicateIdsByTarget
+                .putIfAbsent(targetSyncId, () => <int>[])
+                .add(localId);
+          }
+        }
+        effectiveLocal.putIfAbsent(targetSyncId, () => {
+          ...row,
+          'sync_id': targetSyncId,
+          'updated_at': remoteSameName['updated'],
+        });
+      } else {
+        effectiveLocal[syncId] = row;
+      }
+    }
+    // 本地若因同名映射到同一云端记录而产生重复行，合并并把物品引用重定向到保留行
+    for (final entry in keepIdsByTarget.entries) {
+      await _db.mergeDuplicateStructure(
+        table,
+        entry.value,
+        duplicateIdsByTarget[entry.key] ?? const <int>[],
+      );
+    }
+
     final merged = <Map<String, dynamic>>[];
-    for (final syncId in {...localById.keys, ...remoteById.keys}) {
-      final local = localById[syncId];
-      final remote = remoteById[syncId];
+    for (final syncId in {...effectiveLocal.keys, ...remoteBySyncId.keys}) {
+      final local = effectiveLocal[syncId];
+      final remote = remoteBySyncId[syncId];
+      if (skippedSyncIds.contains(syncId) && remote != null) {
+        merged.add(_remoteStructureRow(table, remote));
+        continue;
+      }
       if (local != null &&
           remote != null &&
           _time(local['updated_at'])
@@ -374,18 +467,7 @@ class FamilySyncService {
           'updated_at': _time(record.updated).toIso8601String(),
         });
       } else {
-        merged.add({
-          'sync_id': syncId,
-          'name': remote!['name'],
-          'sort_order': remote['sort_order'],
-          'updated_at': remote['updated'],
-          'is_deleted': remote['is_deleted'] == true ? 1 : 0,
-          if (table == 'locations') 'parent_id': null,
-          if (table == 'categories') ...{
-            'icon': remote['icon'],
-            'color': remote['color'],
-          },
-        });
+        merged.add(_remoteStructureRow(table, remote!));
       }
     }
     return merged;

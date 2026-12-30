@@ -26,6 +26,9 @@ Page({
     members: [],
     memberCount: 0,
     busy: false,
+    syncing: false,
+    message: '',
+    messageError: false,
   },
 
   onShow() {
@@ -67,7 +70,7 @@ Page({
 
   onOpenDialog(e) {
     const type = e.currentTarget.dataset.dialog;
-    this.setData({ dialog: type, dialogTitle: TITLES[type] || '' });
+    this.setData({ dialog: type, dialogTitle: TITLES[type] || '', message: '' });
   },
 
   onCloseDialog() {
@@ -93,31 +96,33 @@ Page({
   },
 
   onLogin() {
+    if (this.data.busy) return;
     const email = this.data.email.trim();
     const password = this.data.password;
     if (!email || !password) {
       util.toast('请输入邮箱和密码');
       return;
     }
-    this.setData({ busy: true });
+    this.setData({ busy: true, message: '' });
     pb.authWithPassword(email, password)
       .then(() => this.afterLogin())
-      .catch((err) => util.toast(err.message))
+      .catch((err) => this.setData({ message: err.message || '登录失败', messageError: true }))
       .finally(() => this.setData({ busy: false }));
   },
 
   onRegister() {
+    if (this.data.busy) return;
     const email = this.data.email.trim();
     const password = this.data.password;
     if (!email || password.length < 8) {
       util.toast('请输入邮箱和至少 8 位密码');
       return;
     }
-    this.setData({ busy: true });
+    this.setData({ busy: true, message: '' });
     pb.createUser(email, password)
       .then(() => pb.authWithPassword(email, password))
       .then(() => this.afterLogin())
-      .catch((err) => util.toast(err.message))
+      .catch((err) => this.setData({ message: err.message || '注册失败', messageError: true }))
       .finally(() => this.setData({ busy: false }));
   },
 
@@ -145,19 +150,24 @@ Page({
         return repo.ensureDefaults();
       })
       .then(() => {
-        this.setData({ dialog: '', password: '' });
+        this.setData({
+          dialog: '',
+          password: '',
+          message: '登录成功',
+          messageError: false,
+        });
         this.onShow();
-        util.toast('登录成功', 'success');
       });
   },
 
   onCreateFamily() {
+    if (this.data.busy) return;
     const name = this.data.familyName.trim();
     if (!name) {
       util.toast('请输入家庭名称');
       return;
     }
-    this.setData({ busy: true });
+    this.setData({ busy: true, message: '' });
     pb.customPost('/api/findit/create-family', { name: name })
       .then((data) => {
         store.setFamilyId(data.family_id);
@@ -174,17 +184,18 @@ Page({
           });
         });
       })
-      .catch((err) => util.toast(err.message))
+      .catch((err) => this.setData({ message: err.message || '创建失败', messageError: true }))
       .finally(() => this.setData({ busy: false }));
   },
 
   onJoinFamily() {
+    if (this.data.busy) return;
     const code = this.data.inviteCode.trim().toUpperCase();
     if (!code) {
       util.toast('请输入邀请码');
       return;
     }
-    this.setData({ busy: true });
+    this.setData({ busy: true, message: '' });
     pb.customPost('/api/findit/join-family', { invite_code: code })
       .then((data) => {
         store.clearBusinessData();
@@ -193,11 +204,10 @@ Page({
         return repo.syncAll();
       })
       .then(() => {
-        this.setData({ dialog: '' });
+        this.setData({ dialog: '', message: '已加入家庭', messageError: false });
         this.onShow();
-        util.toast('已加入家庭', 'success');
       })
-      .catch((err) => util.toast(err.message))
+      .catch((err) => this.setData({ message: err.message || '加入失败', messageError: true }))
       .finally(() => this.setData({ busy: false }));
   },
 
@@ -210,12 +220,21 @@ Page({
   },
 
   onSyncTap() {
-    this.setData({ busy: true });
+    if (this.data.busy) return;
+    this.setData({ busy: true, syncing: true, message: '' });
     repo
       .syncAll()
-      .then(() => util.toast('家庭数据同步完成', 'success'))
-      .catch((err) => util.toast(err.message))
-      .finally(() => this.setData({ busy: false }));
+      .then(() => {
+        this.setData({ message: '家庭数据同步完成', messageError: false });
+        this.loadFamilyInfo();
+      })
+      .catch((err) => {
+        this.setData({
+          message: '同步失败：' + ((err && err.message) || '请稍后重试'),
+          messageError: true,
+        });
+      })
+      .finally(() => this.setData({ busy: false, syncing: false }));
   },
 
   onSignOutTap() {
@@ -232,8 +251,9 @@ Page({
         memberCount: 0,
         email: '',
         password: '',
+        message: '已退出账号',
+        messageError: false,
       });
-      util.toast('已退出账号');
     });
   },
 });

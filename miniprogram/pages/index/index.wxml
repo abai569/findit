@@ -14,7 +14,7 @@
       <text>搜索物品名称...</text>
     </view>
 
-    <ad-banner ad="{{ad}}" />
+    <ad-banner ads="{{ads}}" />
 
     <view class="section-title">按位置查找</view>
     <scroll-view scroll-x class="location-scroll">

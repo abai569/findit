@@ -1,4 +1,10 @@
 <view class="page">
+  <view wx:if="{{message}}" class="msg-card {{messageError ? 'msg-error' : 'msg-success'}}">
+    <image class="msg-icon" src="{{messageError ? '/assets/icons/error_outline_dark.png' : '/assets/icons/check_circle_outline_388e3c.png'}}" />
+    <text class="msg-text">{{message}}</text>
+  </view>
+
+  <view class="{{busy ? 'menu-disabled' : ''}}">
   <view wx:if="{{mode === 'signedOut'}}" class="card menu-card">
     <view class="menu-item" data-dialog="login" bindtap="onOpenDialog">
       <image class="ico" src="/assets/icons/login_grey.png" />
@@ -94,6 +100,7 @@
       <image class="arrow" src="/assets/icons/chevron_right_light.png" />
     </view>
   </view>
+  </view>
 
   <view wx:if="{{dialog}}" class="modal-mask" bindtap="onCloseDialog">
     <view class="modal" catchtap="noop">
@@ -106,7 +113,7 @@
         <input class="input" password="{{true}}" placeholder="{{dialog === 'register' ? '至少 8 位' : '请输入密码'}}" value="{{password}}" bindinput="onPasswordInput" />
         <view class="modal-actions">
           <view class="modal-btn cancel" bindtap="onCloseDialog">取消</view>
-          <view class="modal-btn confirm" bindtap="{{dialog === 'login' ? 'onLogin' : 'onRegister'}}">{{dialog === 'login' ? '登录' : '注册并登录'}}</view>
+          <view class="modal-btn confirm" bindtap="{{dialog === 'login' ? 'onLogin' : 'onRegister'}}">{{busy ? '处理中...' : (dialog === 'login' ? '登录' : '注册并登录')}}</view>
         </view>
       </block>
 
@@ -115,7 +122,7 @@
         <input class="input" placeholder="例如：我的家" value="{{familyName}}" bindinput="onFamilyNameInput" />
         <view class="modal-actions">
           <view class="modal-btn cancel" bindtap="onCloseDialog">取消</view>
-          <view class="modal-btn confirm" bindtap="onCreateFamily">创建家庭</view>
+          <view class="modal-btn confirm" bindtap="onCreateFamily">{{busy ? '创建中...' : '创建家庭'}}</view>
         </view>
       </block>
 
@@ -124,7 +131,7 @@
         <input class="input" placeholder="输入 8 位邀请码" value="{{inviteCode}}" bindinput="onInviteCodeInput" />
         <view class="modal-actions">
           <view class="modal-btn cancel" bindtap="onCloseDialog">取消</view>
-          <view class="modal-btn confirm" bindtap="onJoinFamily">加入家庭</view>
+          <view class="modal-btn confirm" bindtap="onJoinFamily">{{busy ? '加入中...' : '加入家庭'}}</view>
         </view>
       </block>
 

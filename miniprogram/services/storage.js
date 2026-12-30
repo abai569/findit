@@ -9,6 +9,7 @@ const KEYS = {
   ITEMS: PREFIX + 'items',
   PHOTO_MAP: PREFIX + 'photo_map',
   ADS: PREFIX + 'ads',
+  FAMILY_COUNT: PREFIX + 'family_count',
 };
 
 function get(key, fallback) {
@@ -57,6 +58,8 @@ module.exports = {
   setPhotoMap: (v) => set(KEYS.PHOTO_MAP, v),
   getAds: () => get(KEYS.ADS, {}),
   setAds: (v) => set(KEYS.ADS, v),
+  getFamilyCount: () => get(KEYS.FAMILY_COUNT, 0),
+  setFamilyCount: (v) => set(KEYS.FAMILY_COUNT, v),
   clearBusinessData() {
     [
       KEYS.LOCATIONS,
@@ -64,6 +67,7 @@ module.exports = {
       KEYS.ITEMS,
       KEYS.PHOTO_MAP,
       KEYS.FAMILY_ID,
+      KEYS.FAMILY_COUNT,
     ].forEach(remove);
   },
 };

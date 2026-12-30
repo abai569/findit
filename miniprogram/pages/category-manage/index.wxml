@@ -8,7 +8,7 @@
       <view class="row-actions">
         <image class="act" src="/assets/icons/edit_outlined_grey.png" data-sync="{{item.sync_id}}" data-name="{{item.name}}" bindtap="onEdit" />
         <image class="act" src="/assets/icons/delete_outline_d32f2f.png" data-sync="{{item.sync_id}}" data-name="{{item.name}}" bindtap="onDelete" />
-        <image class="handle" src="/assets/icons/drag_handle_grey.png" />
+        <image class="handle" src="/assets/icons/drag_handle_grey.png" data-index="{{index}}" bindtap="onSort" />
       </view>
     </view>
     <view wx:if="{{!categories.length}}" class="empty">暂无分类</view>

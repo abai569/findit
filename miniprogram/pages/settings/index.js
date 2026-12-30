@@ -21,7 +21,7 @@ Page({
         items: repo.activeItems().length,
         locations: repo.activeLocations().length,
         categories: repo.activeCategories().length,
-        family: 0,
+        family: store.getFamilyCount(),
       },
       syncText: pb.isLoggedIn() ? '已登录' : '未登录',
     });
@@ -29,17 +29,22 @@ Page({
   },
 
   loadFamilyCount() {
+    const apply = (count) => {
+      const c = count || 0;
+      if (store.getFamilyCount() !== c) store.setFamilyCount(c);
+      if (this.data.stats.family !== c) this.setData({ 'stats.family': c });
+    };
     const familyId = store.getFamilyId();
     if (!pb.isLoggedIn() || !familyId) {
-      this.setData({ 'stats.family': 0 });
+      apply(0);
       return;
     }
     pb.list('family_members', {
       filter: "family = '" + util.escapeFilter(familyId) + "'",
       perPage: 200,
     })
-      .then((rows) => this.setData({ 'stats.family': (rows || []).length }))
-      .catch(() => this.setData({ 'stats.family': 0 }));
+      .then((rows) => apply((rows || []).length))
+      .catch(() => {});
   },
 
   onStatTap(e) {

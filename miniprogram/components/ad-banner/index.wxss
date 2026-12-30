@@ -1,19 +1,26 @@
+.ad-wrap {
+  margin-bottom: 20rpx;
+}
+.ad-swiper,
+.ad-banner {
+  height: 230rpx;
+}
 .ad-banner {
   position: relative;
   border-radius: 16rpx;
   overflow: hidden;
-  min-height: 180rpx;
-  margin-bottom: 20rpx;
+  box-sizing: border-box;
 }
 .ad-image {
   width: 100%;
+  height: 100%;
   display: block;
 }
 .ad-placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 220rpx;
+  height: 100%;
   font-size: 28rpx;
   color: #4b5563;
 }
@@ -26,4 +33,22 @@
   font-size: 18rpx;
   padding: 4rpx 10rpx;
   border-radius: 6rpx;
+}
+.ad-dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 12rpx;
+}
+.ad-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 6rpx;
+  background: #d1d5db;
+  margin: 0 6rpx;
+  transition: width 0.3s ease;
+}
+.ad-dot.active {
+  width: 32rpx;
+  background: var(--primary, #1976d2);
 }
