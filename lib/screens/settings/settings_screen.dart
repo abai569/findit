@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/app_provider.dart';
 import '../../services/family_sync_service.dart';
-import '../../services/webdav_service.dart';
 import '../home/widgets/home_ad_banner.dart';
 import '../search/search_screen.dart';
 import 'data_management_screen.dart';
@@ -301,12 +300,11 @@ Widget _buildStatsCard(BuildContext context, AppProvider provider) {
               ),
             ),
           ),
-          _BackupStatItem(
-            fallback: provider.backupHistory.length,
+          _FamilyStatItem(
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const ManagementCenterScreen(),
+                builder: (_) => const FamilySyncScreen(),
               ),
             ),
           ),
@@ -360,33 +358,34 @@ class _StatItem extends StatelessWidget {
   }
 }
 
-class _BackupStatItem extends StatefulWidget {
-  const _BackupStatItem({required this.fallback, this.onTap});
+class _FamilyStatItem extends StatefulWidget {
+  const _FamilyStatItem({this.onTap});
 
-  final int fallback;
   final VoidCallback? onTap;
 
   @override
-  State<_BackupStatItem> createState() => _BackupStatItemState();
+  State<_FamilyStatItem> createState() => _FamilyStatItemState();
 }
 
-class _BackupStatItemState extends State<_BackupStatItem> {
-  int? _count;
+class _FamilyStatItemState extends State<_FamilyStatItem> {
+  int _count = 0;
 
   @override
   void initState() {
     super.initState();
-    WebDAVService().countBackupFiles().then((count) {
-      if (mounted) setState(() => _count = count);
+    FamilySyncService().getFamily().then((family) {
+      if (!mounted) return;
+      final members = family?['members'] as List?;
+      setState(() => _count = members?.length ?? 0);
     }).catchError((_) {});
   }
 
   @override
   Widget build(BuildContext context) {
     return _StatItem(
-      Icons.backup,
-      '备份',
-      _count ?? widget.fallback,
+      Icons.family_restroom,
+      '家庭',
+      _count,
       const Color(0xFF168A8A),
       onTap: widget.onTap,
     );

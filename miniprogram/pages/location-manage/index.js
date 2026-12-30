@@ -11,7 +11,13 @@ Page({
   },
 
   refresh() {
-    this.setData({ locations: repo.activeLocations() });
+    const items = repo.activeItems();
+    const locations = repo.activeLocations().map((l) =>
+      Object.assign({}, l, {
+        count: items.filter((i) => i.location === l.sync_id).length,
+      })
+    );
+    this.setData({ locations });
   },
 
   promptLocation(title, initial, syncId) {

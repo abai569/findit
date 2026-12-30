@@ -44,14 +44,17 @@ class _LocationTab extends StatelessWidget {
             .map(
               (entry) => ListTile(
                 key: ValueKey('location-${entry.value.id}'),
-                title: Text(entry.value.getFullPath(provider.locations)),
+                title: Text(
+                  '${entry.value.getFullPath(provider.locations)} (${provider.items.where((i) => i.locationId == entry.value.id).length})',
+                ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
                       tooltip: '重命名',
                       icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => _showLocationDialog(context, entry.value),
+                      onPressed: () =>
+                          _showLocationDialog(context, entry.value),
                     ),
                     IconButton(
                       tooltip: '删除',
@@ -90,7 +93,8 @@ class _LocationTab extends StatelessWidget {
     );
   }
 
-  Future<void> _showLocationDialog(BuildContext context, [Location? location]) async {
+  Future<void> _showLocationDialog(BuildContext context,
+      [Location? location]) async {
     final controller = TextEditingController(text: location?.name ?? '');
     final name = await showDialog<String>(
       context: context,
@@ -103,7 +107,8 @@ class _LocationTab extends StatelessWidget {
           decoration: const InputDecoration(labelText: '位置名称'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+          TextButton(
+              onPressed: () => Navigator.pop(context), child: const Text('取消')),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
             child: const Text('保存'),
@@ -146,14 +151,17 @@ class _CategoryTab extends StatelessWidget {
             .map(
               (entry) => ListTile(
                 key: ValueKey('category-${entry.value.id}'),
-                title: Text(entry.value.name),
+                title: Text(
+                  '${entry.value.name} (${provider.items.where((i) => i.categoryId == entry.value.id).length})',
+                ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
                       tooltip: '编辑',
                       icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => _showCategoryDialog(context, entry.value),
+                      onPressed: () =>
+                          _showCategoryDialog(context, entry.value),
                     ),
                     IconButton(
                       tooltip: '删除',
@@ -208,7 +216,8 @@ class _CategoryTab extends StatelessWidget {
           decoration: const InputDecoration(labelText: '分类名称'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+          TextButton(
+              onPressed: () => Navigator.pop(context), child: const Text('取消')),
           FilledButton(
             onPressed: () => Navigator.pop(context, nameController.text.trim()),
             child: const Text('保存'),

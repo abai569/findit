@@ -1,7 +1,7 @@
 <view class="page">
   <view class="card list-card">
     <view wx:for="{{locations}}" wx:key="sync_id" class="list-row">
-      <view class="row-main">{{item.name}}</view>
+      <view class="row-main">{{item.name}} ({{item.count}})</view>
       <view class="row-actions">
         <image class="act" src="/assets/icons/edit_outlined_grey.png" data-sync="{{item.sync_id}}" data-name="{{item.name}}" bindtap="onEdit" />
         <image class="act" src="/assets/icons/delete_outline_d32f2f.png" data-sync="{{item.sync_id}}" data-name="{{item.name}}" bindtap="onDelete" />

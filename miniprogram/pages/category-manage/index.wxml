@@ -3,7 +3,7 @@
     <view wx:for="{{categories}}" wx:key="sync_id" class="list-row">
       <view class="row-main">
         <text wx:if="{{item.icon}}" class="row-icon">{{item.icon}} </text>
-        <text class="row-name">{{item.name}}</text>
+        <text class="row-name">{{item.name}} ({{item.count}})</text>
       </view>
       <view class="row-actions">
         <image class="act" src="/assets/icons/edit_outlined_grey.png" data-sync="{{item.sync_id}}" data-name="{{item.name}}" bindtap="onEdit" />

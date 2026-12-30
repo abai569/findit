@@ -17,10 +17,10 @@
       <view class="num" style="color:#D97706">{{stats.categories}}</view>
       <view class="stat-label">分类</view>
     </view>
-    <view class="stat" data-target="backups" bindtap="onStatTap" hover-class="stat-hover">
-      <image class="stat-icon" src="/assets/icons/backup_168a8a.png" />
-      <view class="num" style="color:#168A8A">{{stats.backups}}</view>
-      <view class="stat-label">备份</view>
+    <view class="stat" data-target="family" bindtap="onStatTap" hover-class="stat-hover">
+      <image class="stat-icon" src="/assets/icons/family_restroom_dark.png" />
+      <view class="num" style="color:#168A8A">{{stats.family}}</view>
+      <view class="stat-label">家庭</view>
     </view>
   </view>
 

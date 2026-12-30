@@ -11,7 +11,13 @@ Page({
   },
 
   refresh() {
-    this.setData({ categories: repo.activeCategories() });
+    const items = repo.activeItems();
+    const categories = repo.activeCategories().map((c) =>
+      Object.assign({}, c, {
+        count: items.filter((i) => i.category === c.sync_id).length,
+      })
+    );
+    this.setData({ categories });
   },
 
   promptCategory(title, initial, syncId) {
