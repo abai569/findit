@@ -1,0 +1,20 @@
+<view class="item-card" bindtap="onTap">
+  <view class="thumb">
+    <image wx:if="{{photo}}" src="{{photo}}" mode="aspectFill" class="thumb-img" />
+    <view wx:else class="thumb-empty">
+      <image src="/assets/icons/image_outlined_light.png" />
+    </view>
+  </view>
+  <view class="info">
+    <view class="name">{{item.name}}</view>
+    <view class="meta-row">
+      <image class="meta-icon" src="/assets/icons/location_on_outlined_grey.png" />
+      <text class="meta-text">{{locationName}}</text>
+    </view>
+    <view wx:if="{{categoryName}}" class="meta-row">
+      <image class="meta-icon" src="/assets/icons/category_outlined_grey.png" />
+      <text class="meta-text">{{categoryName}}</text>
+    </view>
+  </view>
+  <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+</view>

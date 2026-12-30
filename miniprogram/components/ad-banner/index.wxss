@@ -1,0 +1,29 @@
+.ad-banner {
+  position: relative;
+  border-radius: 16rpx;
+  overflow: hidden;
+  min-height: 180rpx;
+  margin-bottom: 20rpx;
+}
+.ad-image {
+  width: 100%;
+  display: block;
+}
+.ad-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 220rpx;
+  font-size: 28rpx;
+  color: #4b5563;
+}
+.ad-label {
+  position: absolute;
+  top: 10rpx;
+  left: 10rpx;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 18rpx;
+  padding: 4rpx 10rpx;
+  border-radius: 6rpx;
+}

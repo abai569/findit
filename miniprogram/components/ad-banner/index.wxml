@@ -1,0 +1,5 @@
+<view wx:if="{{ad}}" class="ad-banner" style="background:{{ad.background_color || '#E8EEF3'}}" bindtap="onTap">
+  <image wx:if="{{imageUrl}}" class="ad-image" src="{{imageUrl}}" mode="widthFix" binderror="onImageError" />
+  <view wx:else class="ad-placeholder">{{ad.title}}</view>
+  <view class="ad-label">广告</view>
+</view>

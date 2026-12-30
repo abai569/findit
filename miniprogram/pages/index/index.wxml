@@ -1,0 +1,78 @@
+<view class="page">
+  <block wx:if="{{!loggedIn || !hasFamily}}">
+    <view class="card welcome">
+      <image class="welcome-icon" src="/assets/icons/home_outlined_grey.png" />
+      <view class="title">欢迎使用物品管家</view>
+      <view class="muted">登录后即可记录物品位置，并与家庭成员实时同步</view>
+      <button style="width:100%;margin-left:0;margin-right:0" class="btn-primary" bindtap="onLoginTap">登录 / 注册</button>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="search-bar" bindtap="onSearchTap">
+      <image class="search-icon" src="/assets/icons/search_grey.png" />
+      <text>搜索物品名称...</text>
+    </view>
+
+    <ad-banner ad="{{ad}}" />
+
+    <view class="section-title">按位置查找</view>
+    <scroll-view scroll-x class="location-scroll">
+      <view class="location-list">
+        <view
+          wx:for="{{locations}}"
+          wx:key="sync_id"
+          class="location-chip {{selectedLocation === item.sync_id ? 'active' : ''}}"
+          data-sync="{{item.sync_id}}"
+          bindtap="onLocationTap"
+        >
+          <text wx:if="{{item.icon}}" class="loc-icon">{{item.icon}}</text>
+          <text>{{item.name}}</text>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="section-title">分类筛选</view>
+    <scroll-view scroll-x class="cat-scroll">
+      <view class="cat-list">
+        <view
+          class="cat-chip {{selectedCategory === '' ? 'active' : ''}}"
+          data-sync=""
+          bindtap="onCategoryTap"
+        >全部</view>
+        <view
+          wx:for="{{categories}}"
+          wx:key="sync_id"
+          class="cat-chip {{selectedCategory === item.sync_id ? 'active' : ''}}"
+          data-sync="{{item.sync_id}}"
+          bindtap="onCategoryTap"
+        ><text wx:if="{{item.icon}}">{{item.icon}} </text>{{item.name}}</view>
+      </view>
+    </scroll-view>
+
+    <view class="row between recent-head">
+      <view class="section-title recent-title">最近物品</view>
+      <text class="view-all" bindtap="onSearchTap">查看全部</text>
+    </view>
+
+    <empty-state
+      wx:if="{{!items.length}}"
+      icon="/assets/icons/inventory_2_outlined_light.png"
+      title="还没有物品记录"
+      subtitle="点击 + 添加你的第一个物品"
+    />
+    <item-card
+      wx:for="{{items}}"
+      wx:key="sync_id"
+      item="{{item}}"
+      photo="{{item.photo}}"
+      locationName="{{item.locationName}}"
+      categoryName="{{item.categoryName}}"
+      bind:tap="onItemTap"
+    />
+
+    <view class="fab" bindtap="onAddTap">
+      <image class="fab-icon" src="/assets/icons/add_dark.png" />
+    </view>
+  </block>
+</view>

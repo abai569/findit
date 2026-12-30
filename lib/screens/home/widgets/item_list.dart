@@ -7,15 +7,16 @@ import '../../item_detail/item_detail_screen.dart';
 
 class ItemList extends StatelessWidget {
   final int? limit;
+  final List<Item>? items;
 
-  const ItemList({super.key, this.limit});
+  const ItemList({super.key, this.limit, this.items});
 
   @override
   Widget build(BuildContext context) {
     return Consumer<AppProvider>(
       builder: (context, provider, child) {
-        var items = provider.items;
-        
+        var items = this.items ?? provider.items;
+
         if (limit != null && items.length > limit!) {
           items = items.sublist(0, limit!);
         }
@@ -79,7 +80,7 @@ class _ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.read<AppProvider>();
-    
+
     return Card(
       child: InkWell(
         onTap: () {

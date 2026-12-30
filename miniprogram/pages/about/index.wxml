@@ -1,0 +1,8 @@
+<view class="page">
+  <view class="card">
+    <view class="app-name">物品管家</view>
+    <view class="muted version">版本：{{version}}</view>
+    <view class="desc">记录物品位置，快速查找
+支持家庭同步与 WebDAV 备份恢复</view>
+  </view>
+</view>

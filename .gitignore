@@ -93,3 +93,10 @@ key.properties
 
 # Sensitive files
 **/local.properties
+
+# Local workspace / IDE generated
+.workbuddy/
+project.private.config.json
+nul
+/android/.gradle/
+/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java

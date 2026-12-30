@@ -82,15 +82,12 @@ class _AddItemScreenState extends State<AddItemScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildImageSection(),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 12),
                   _buildNameField(),
-                  const SizedBox(height: 16),
                   _buildLocationPicker(provider),
-                  const SizedBox(height: 16),
                   _buildCategoryPicker(provider),
-                  const SizedBox(height: 16),
                   _buildNotesField(),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
                   if (_saveError != null) ...[
                     _buildSaveError(),
                     const SizedBox(height: 12),
@@ -124,36 +121,7 @@ class _AddItemScreenState extends State<AddItemScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        if (_imageFiles.isEmpty)
-          InkWell(
-            onTap: _showImageSourceDialog,
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              width: double.infinity,
-              height: 140,
-              decoration: BoxDecoration(
-                color: Colors.grey[200],
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey[300]!, width: 2),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.add_photo_alternate_outlined,
-                    size: 48,
-                    color: Colors.grey[400],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '拍照或从相册选择多张图片',
-                    style: TextStyle(color: Colors.grey[600], fontSize: 14),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else
+        if (_imageFiles.isNotEmpty)
           SizedBox(
             height: 120,
             child: ListView.separated(
@@ -217,89 +185,154 @@ class _AddItemScreenState extends State<AddItemScreen> {
     );
   }
 
+  InputDecoration _fieldDecoration({double vertical = 12}) {
+    const outline = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(7)),
+      borderSide: BorderSide(color: Color(0xFFE8EDF3)),
+    );
+    return InputDecoration(
+      filled: true,
+      fillColor: const Color(0xFFF8FAFC),
+      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: vertical),
+      isDense: true,
+      border: outline,
+      enabledBorder: outline,
+      focusedBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(7)),
+        borderSide: BorderSide(color: Color(0xFF1976D2)),
+      ),
+    );
+  }
+
+  Widget _buildField(String label, IconData icon, Widget child) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: const Color(0xFF6B7280)),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          child,
+        ],
+      ),
+    );
+  }
+
   Widget _buildNotesField() {
-    return TextFormField(
-      controller: _notesController,
-      minLines: 3,
-      maxLines: 6,
-      decoration: const InputDecoration(
-        labelText: '备注（可选）',
-        hintText: '记录物品特征、使用说明等',
-        prefixIcon: Icon(Icons.notes_outlined),
-        alignLabelWithHint: true,
+    return _buildField(
+      '备注（可选）',
+      Icons.notes_outlined,
+      TextFormField(
+        controller: _notesController,
+        minLines: 3,
+        maxLines: 6,
+        decoration: _fieldDecoration(vertical: 8).copyWith(
+          hintText: '记录物品特征、使用说明等',
+          hintStyle: const TextStyle(fontSize: 16, color: Color(0xFF9CA3AF)),
+        ),
+        style: const TextStyle(fontSize: 16),
       ),
     );
   }
 
   Widget _buildNameField() {
-    return TextFormField(
-      controller: _nameController,
-      decoration: const InputDecoration(
-        labelText: '物品名称',
-        hintText: '例如：身份证、护照、备用钥匙',
-        prefixIcon: Icon(Icons.label_outline),
+    return _buildField(
+      '物品名称',
+      Icons.label_outline,
+      TextFormField(
+        controller: _nameController,
+        decoration: _fieldDecoration().copyWith(
+          hintText: '例如：身份证、护照、备用钥匙',
+          hintStyle: const TextStyle(fontSize: 16, color: Color(0xFF9CA3AF)),
+        ),
+        style: const TextStyle(fontSize: 16),
+        validator: (value) {
+          if (value == null || value.trim().isEmpty) {
+            return '请输入物品名称';
+          }
+          return null;
+        },
       ),
-      validator: (value) {
-        if (value == null || value.trim().isEmpty) {
-          return '请输入物品名称';
-        }
-        return null;
-      },
     );
   }
 
   Widget _buildLocationPicker(AppProvider provider) {
-    return DropdownButtonFormField<int>(
-      value: _selectedLocationId,
-      decoration: const InputDecoration(
-        labelText: '存放位置',
-        prefixIcon: Icon(Icons.location_on_outlined),
+    return _buildField(
+      '存放位置',
+      Icons.location_on_outlined,
+      DropdownButtonFormField<int>(
+        value: _selectedLocationId,
+        decoration: _fieldDecoration(),
+        isExpanded: true,
+        hint: const Text(
+          '请选择位置',
+          style: TextStyle(fontSize: 16, color: Color(0xFF6B7280)),
+        ),
+        style: const TextStyle(fontSize: 16, color: Color(0xFF1F2937)),
+        icon: const Icon(Icons.arrow_drop_down, color: Color(0xFF9CA3AF)),
+        items: provider.locations.map((location) {
+          final fullPath = location.getFullPath(provider.locations);
+          return DropdownMenuItem(
+            value: location.id,
+            child: Text(fullPath),
+          );
+        }).toList(),
+        onChanged: (value) {
+          setState(() {
+            _selectedLocationId = value;
+          });
+        },
+        validator: (value) {
+          if (value == null) {
+            return '请选择位置';
+          }
+          return null;
+        },
       ),
-      items: provider.locations.map((location) {
-        final fullPath = location.getFullPath(provider.locations);
-        return DropdownMenuItem(
-          value: location.id,
-          child: Text(fullPath),
-        );
-      }).toList(),
-      onChanged: (value) {
-        setState(() {
-          _selectedLocationId = value;
-        });
-      },
-      validator: (value) {
-        if (value == null) {
-          return '请选择存放位置';
-        }
-        return null;
-      },
     );
   }
 
   Widget _buildCategoryPicker(AppProvider provider) {
-    return DropdownButtonFormField<int>(
-      value: _selectedCategoryId,
-      decoration: const InputDecoration(
-        labelText: '分类（可选）',
-        prefixIcon: Icon(Icons.category_outlined),
-      ),
-      items: [
-        const DropdownMenuItem(
-          value: null,
-          child: Text('未分类'),
+    return _buildField(
+      '分类（可选）',
+      Icons.category_outlined,
+      DropdownButtonFormField<int?>(
+        value: _selectedCategoryId,
+        decoration: _fieldDecoration(),
+        isExpanded: true,
+        hint: const Text(
+          '请选择分类',
+          style: TextStyle(fontSize: 16, color: Color(0xFF6B7280)),
         ),
-        ...provider.categories.map((category) {
-          return DropdownMenuItem<int>(
-            value: category.id,
-            child: Text(category.name),
-          );
-        }),
-      ],
-      onChanged: (value) {
-        setState(() {
-          _selectedCategoryId = value;
-        });
-      },
+        style: const TextStyle(fontSize: 16, color: Color(0xFF1F2937)),
+        icon: const Icon(Icons.arrow_drop_down, color: Color(0xFF9CA3AF)),
+        items: [
+          const DropdownMenuItem<int?>(
+            value: null,
+            child: Text('请选择分类'),
+          ),
+          ...provider.categories.map((category) {
+            return DropdownMenuItem<int?>(
+              value: category.id,
+              child: Text(category.name),
+            );
+          }),
+        ],
+        onChanged: (value) {
+          setState(() {
+            _selectedCategoryId = value;
+          });
+        },
+      ),
     );
   }
 
@@ -317,7 +350,11 @@ class _AddItemScreenState extends State<AddItemScreen> {
               )
             : const Icon(Icons.save),
         label: Text(
-          _isSaving ? '正在保存...' : isEditing ? '保存修改' : '添加物品',
+          _isSaving
+              ? '正在保存...'
+              : isEditing
+                  ? '保存修改'
+                  : '添加物品',
         ),
       ),
     );

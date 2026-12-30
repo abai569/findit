@@ -71,7 +71,8 @@ class FamilySyncService {
     return client;
   }
 
-  RecordModel? get currentUser => isConfigured ? _pocketBase?.authStore.record : null;
+  RecordModel? get currentUser =>
+      isConfigured ? _pocketBase?.authStore.record : null;
 
   Future<String?> getFamilyId() async {
     final prefs = await SharedPreferences.getInstance();
@@ -286,9 +287,8 @@ class FamilySyncService {
       final remote = remoteItems[index];
       final locationId = locationIds[remote['location']];
       if (locationId == null) continue;
-      final photoNames = (remote['photos'] as List? ?? [])
-          .whereType<String>()
-          .toList();
+      final photoNames =
+          (remote['photos'] as List? ?? []).whereType<String>().toList();
       if (photoNames.isNotEmpty) fileToken ??= await _client.files.getToken();
       final imagePaths = await _downloadPhotos(remote, photoNames, fileToken);
       items.add({
@@ -342,7 +342,8 @@ class FamilySyncService {
       final remote = remoteById[syncId];
       if (local != null &&
           remote != null &&
-          _time(local['updated_at']).isAtSameMomentAs(_time(remote['updated']))) {
+          _time(local['updated_at'])
+              .isAtSameMomentAs(_time(remote['updated']))) {
         merged.add(local);
         continue;
       }
@@ -428,7 +429,8 @@ class FamilySyncService {
       if (local != null &&
           remote != null &&
           local['sync_dirty'] != 1 &&
-          _time(local['updated_at']).isAtSameMomentAs(_time(remote['updated']))) {
+          _time(local['updated_at'])
+              .isAtSameMomentAs(_time(remote['updated']))) {
         merged.add(local);
         continue;
       }
@@ -467,15 +469,27 @@ class FamilySyncService {
                   body: body,
                   files: files,
                 );
+        final remoteNames =
+            (record['photos'] as List? ?? []).whereType<String>().toList();
+        final oldNames =
+            (remote?['photos'] as List? ?? []).whereType<String>().toList();
+        final addedNames =
+            remoteNames.where((name) => !oldNames.contains(name)).toList();
+        for (var i = 0; i < addedNames.length && i < paths.length; i++) {
+          await _images.cachePath(
+            _images.cacheKey('items', record.id, addedNames[i]),
+            paths[i],
+          );
+        }
+        await _images.pruneCache('items:${record.id}:', remoteNames.toSet());
         merged.add({
           ...local,
           'updated_at': _time(record.updated).toIso8601String(),
           'sync_dirty': 0,
         });
       } else {
-        final photoNames = (remote!['photos'] as List? ?? [])
-            .whereType<String>()
-            .toList();
+        final photoNames =
+            (remote!['photos'] as List? ?? []).whereType<String>().toList();
         if (photoNames.isNotEmpty) fileToken ??= await _client.files.getToken();
         final imagePaths = await _downloadPhotos(remote, photoNames, fileToken);
         final locationSyncId = locationSyncIds[remote['location']];
@@ -527,22 +541,26 @@ class FamilySyncService {
     String? token,
   ) async {
     final record = RecordModel.fromJson(remote);
+    final recordId = remote['id'].toString();
     final paths = <String>[];
     for (final name in names) {
-      final response = await http.get(
-        _client.files.getURL(record, name, token: token),
-      );
-      if (response.statusCode != 200) {
-        throw Exception('照片下载失败：HTTP ${response.statusCode}');
-      }
       final lower = name.toLowerCase();
       final extension = lower.endsWith('.png')
           ? '.png'
           : lower.endsWith('.webp')
               ? '.webp'
               : '.jpg';
-      paths.add(await _images.saveImageBytes(response.bodyBytes, extension));
+      final path = await _images.cachedOrDownload(
+        _images.cacheKey('items', recordId, name),
+        _client.files.getURL(record, name, token: token),
+        extension,
+      );
+      if (path == null) {
+        throw Exception('照片下载失败，请检查网络或文件令牌');
+      }
+      paths.add(path);
     }
+    await _images.pruneCache('items:$recordId:', names.toSet());
     return paths;
   }
 

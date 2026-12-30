@@ -1,0 +1,119 @@
+page {
+  --primary: #1976d2;
+  --primary-light: #e3f2fd;
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --text: #1f2937;
+  --sub: #6b7280;
+  --line: #e8edf3;
+  --danger: #e53935;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 28rpx;
+}
+
+.page {
+  padding: 24rpx;
+  box-sizing: border-box;
+  min-height: 100vh;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 20rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 2rpx 12rpx rgba(15, 23, 42, 0.05);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.muted {
+  color: var(--sub);
+  font-size: 24rpx;
+}
+
+.title {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  font-weight: 500;
+  line-height: 84rpx;
+  height: 84rpx;
+  width: 100%;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  margin: 0;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.btn-primary::after,
+.btn-default::after,
+.btn-danger::after {
+  border: none;
+}
+
+.btn-default {
+  background: #fff;
+  color: var(--text);
+  border: 1rpx solid var(--line);
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  line-height: 84rpx;
+  height: 84rpx;
+  width: 100%;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  margin: 0;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.btn-danger {
+  background: #fff;
+  color: var(--danger);
+  border: 1rpx solid #ffcdd2;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  line-height: 84rpx;
+  height: 84rpx;
+  width: 100%;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  margin: 0;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.input {
+  background: #f8fafc;
+  border: 1rpx solid var(--line);
+  border-radius: 14rpx;
+  height: 92rpx;
+  line-height: 92rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.label {
+  font-size: 26rpx;
+  color: var(--sub);
+  margin: 24rpx 0 12rpx;
+}

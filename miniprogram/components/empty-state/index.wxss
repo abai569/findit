@@ -1,0 +1,22 @@
+.empty {
+  padding: 80rpx 24rpx;
+  text-align: center;
+  color: #9e9e9e;
+}
+.empty-img {
+  width: 128rpx;
+  height: 128rpx;
+  margin-bottom: 20rpx;
+}
+.empty-icon {
+  font-size: 80rpx;
+  margin-bottom: 20rpx;
+}
+.empty-title {
+  font-size: 32rpx;
+  color: #757575;
+}
+.empty-sub {
+  font-size: 28rpx;
+  margin-top: 16rpx;
+}

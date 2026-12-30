@@ -1,0 +1,52 @@
+<view class="page">
+  <button style="width:100%;margin-left:0;margin-right:0" class="btn-primary" loading="{{busy}}" bindtap="onSyncTap">立即同步</button>
+
+  <view class="tabs">
+    <view class="tab {{tab === 'locations' ? 'active' : ''}}" data-tab="locations" bindtap="onTabChange">位置管理</view>
+    <view class="tab {{tab === 'categories' ? 'active' : ''}}" data-tab="categories" bindtap="onTabChange">分类管理</view>
+  </view>
+
+  <block wx:if="{{tab === 'locations'}}">
+    <view class="card">
+      <view class="label">新增位置</view>
+      <view class="row input-row">
+        <input class="input" placeholder="例如：阳台" value="{{newLocation}}" bindinput="onNewLocationInput" />
+        <view class="add-btn" bindtap="onAddLocation">添加</view>
+      </view>
+    </view>
+    <view class="card">
+      <view wx:for="{{locations}}" wx:key="sync_id" class="row between list-row">
+        <text>{{item.name}}</text>
+        <text class="del" data-sync="{{item.sync_id}}" data-name="{{item.name}}" bindtap="onDeleteLocation">删除</text>
+      </view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="card">
+      <view class="label">新增分类</view>
+      <view class="row input-row">
+        <input class="input icon-input" placeholder="📦" value="{{newCategoryIcon}}" bindinput="onNewCategoryIconInput" maxlength="4" />
+        <input class="input" placeholder="分类名称" value="{{newCategory}}" bindinput="onNewCategoryInput" />
+        <view class="add-btn" bindtap="onAddCategory">添加</view>
+      </view>
+    </view>
+    <view class="card">
+      <view wx:for="{{categories}}" wx:key="sync_id" class="row between list-row">
+        <text><text wx:if="{{item.icon}}">{{item.icon}} </text>{{item.name}}</text>
+        <text class="del" data-sync="{{item.sync_id}}" data-name="{{item.name}}" bindtap="onDeleteCategory">删除</text>
+      </view>
+    </view>
+  </block>
+
+  <view class="card">
+    <view class="menu-item" bindtap="onExportTap">
+      <view class="menu-left"><image class="menu-icon" src="/assets/icons/backup_outlined_grey.png" /><text>导出本地数据（JSON）</text></view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+    <view class="menu-item" bindtap="onResetCacheTap">
+      <view class="menu-left"><image class="menu-icon" src="/assets/icons/refresh_grey.png" /><text>清除本地缓存并重新拉取</text></view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+  </view>
+</view>

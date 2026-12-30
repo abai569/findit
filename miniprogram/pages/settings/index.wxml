@@ -1,0 +1,50 @@
+<view class="page">
+  <ad-banner ad="{{ad}}" />
+
+  <view class="card stats-card">
+    <view class="stat">
+      <image class="stat-icon" src="/assets/icons/inventory_2_2878b5.png" />
+      <view class="num" style="color:#2878B5">{{stats.items}}</view>
+      <view class="stat-label">物品</view>
+    </view>
+    <view class="stat">
+      <image class="stat-icon" src="/assets/icons/location_on_2e8b57.png" />
+      <view class="num" style="color:#2E8B57">{{stats.locations}}</view>
+      <view class="stat-label">位置</view>
+    </view>
+    <view class="stat">
+      <image class="stat-icon" src="/assets/icons/category_d97706.png" />
+      <view class="num" style="color:#D97706">{{stats.categories}}</view>
+      <view class="stat-label">分类</view>
+    </view>
+    <view class="stat">
+      <image class="stat-icon" src="/assets/icons/backup_168a8a.png" />
+      <view class="num" style="color:#168A8A">{{stats.backups}}</view>
+      <view class="stat-label">备份</view>
+    </view>
+  </view>
+
+  <view class="card menu-card">
+    <view class="menu-item" bindtap="onManagementTap">
+      <image class="ico" src="/assets/icons/tune_dark.png" />
+      <view class="menu-body"><view class="menu-title">管理中心</view><view class="muted">备份与分类管理</view></view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+  </view>
+
+  <view class="card menu-card">
+    <view class="menu-item" bindtap="onFamilyTap">
+      <image class="ico" src="/assets/icons/family_restroom_dark.png" />
+      <view class="menu-body"><view class="menu-title">家庭同步</view><view class="muted">{{syncText}}</view></view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+  </view>
+
+  <view class="card menu-card">
+    <view class="menu-item" bindtap="onAboutTap">
+      <image class="ico" src="/assets/icons/info_outline_dark.png" />
+      <view class="menu-body"><view class="menu-title">关于</view><view class="muted">版本与应用信息</view></view>
+      <image class="arrow" src="/assets/icons/chevron_right_light.png" />
+    </view>
+  </view>
+</view>

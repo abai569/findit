@@ -1,0 +1,30 @@
+.sub {
+  margin: 12rpx 0 20rpx;
+  display: block;
+}
+.btn-gap {
+  margin-top: 32rpx;
+}
+.switch {
+  margin-top: 28rpx;
+  text-align: center;
+  color: #1976d2;
+  font-size: 26rpx;
+}
+.invite {
+  background: #e3f2fd;
+  border-radius: 14rpx;
+  padding: 24rpx;
+  margin-top: 24rpx;
+  text-align: center;
+}
+.code {
+  font-size: 48rpx;
+  font-weight: 700;
+  letter-spacing: 8rpx;
+  color: #1976d2;
+  margin-top: 8rpx;
+}
+.member {
+  margin-top: 20rpx;
+}

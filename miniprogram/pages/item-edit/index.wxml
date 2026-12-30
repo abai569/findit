@@ -1,0 +1,48 @@
+<view class="page">
+  <view class="card">
+    <view class="photo-header">
+      <view class="photo-title">照片（可多选）</view>
+      <view class="photo-add-btn" bindtap="onAddPhoto">
+        <image class="photo-add-icon" src="/assets/icons/add_photo_alternate_outlined_dark.png" />
+      </view>
+    </view>
+    <scroll-view wx:if="{{photos.length || localPhotos.length}}" scroll-x class="photo-scroll">
+      <view class="photo-list">
+        <view wx:for="{{photos}}" wx:for-index="idx" wx:key="*this" class="photo-item">
+          <image wx:if="{{photoUrls[idx]}}" src="{{photoUrls[idx]}}" mode="aspectFill" data-type="remote" data-index="{{idx}}" bindtap="onPreview" />
+          <view wx:else class="photo-loading">加载中</view>
+          <view class="remove" data-type="remote" data-index="{{idx}}" bindtap="onRemovePhoto">
+            <image src="/assets/icons/close_white.png" />
+          </view>
+        </view>
+        <view wx:for="{{localPhotos}}" wx:for-index="idx" wx:key="*this" class="photo-item">
+          <image src="{{item}}" mode="aspectFill" data-type="local" data-index="{{idx}}" bindtap="onPreview" />
+          <view class="remove" data-type="local" data-index="{{idx}}" bindtap="onRemovePhoto">
+            <image src="/assets/icons/close_white.png" />
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="card">
+    <view class="label"><image class="label-icon" src="/assets/icons/label_outline_grey.png" />物品名称</view>
+    <input class="input" placeholder="例如：身份证、护照、备用钥匙" value="{{name}}" bindinput="onNameInput" maxlength="60" />
+
+    <view class="label"><image class="label-icon" src="/assets/icons/location_on_outlined_grey.png" />存放位置</view>
+    <picker mode="selector" range="{{locationNames}}" value="{{locationIndex}}" bindchange="onLocationChange">
+      <view class="picker">{{locationNames[locationIndex] || '请选择位置'}} ▾</view>
+    </picker>
+
+    <view class="label"><image class="label-icon" src="/assets/icons/category_outlined_grey.png" />分类（可选）</view>
+    <picker mode="selector" range="{{categoryNames}}" value="{{categoryIndex}}" bindchange="onCategoryChange">
+      <view class="picker">{{categoryNames[categoryIndex] || '请选择分类'}} ▾</view>
+    </picker>
+
+    <view class="label"><image class="label-icon" src="/assets/icons/notes_outlined_grey.png" />备注（可选）</view>
+    <textarea class="input textarea" placeholder="记录物品特征、使用说明等" value="{{notes}}" bindinput="onNotesInput" maxlength="300" />
+  </view>
+
+  <button style="width:100%;margin-left:0;margin-right:0" class="btn-primary" loading="{{saving}}" bindtap="onSave">保存</button>
+  <button style="width:100%;margin-left:0;margin-right:0" wx:if="{{syncId}}" class="btn-danger delete-btn" bindtap="onDelete">删除物品</button>
+</view>

@@ -1,0 +1,39 @@
+<view class="page" wx:if="{{item}}">
+  <view class="card">
+    <swiper wx:if="{{photos.length}}" class="swiper" indicator-dots="{{photos.length > 1}}" circular="{{photos.length > 1}}">
+      <swiper-item wx:for="{{photos}}" wx:key="*this">
+        <image src="{{item}}" mode="aspectFill" class="swiper-img" data-index="{{index}}" bindtap="onPreview" />
+      </swiper-item>
+    </swiper>
+    <view wx:else class="no-photo">
+      <image src="/assets/icons/broken_image_outlined_light.png" />
+    </view>
+
+    <view class="title name">{{item.name}}</view>
+    <view class="info-row">
+      <image class="info-icon" src="/assets/icons/location_on_outlined_primary.png" />
+      <text class="info-label">存放位置</text>
+      <text class="info-value">{{locationName}}</text>
+    </view>
+    <view class="info-row">
+      <image class="info-icon" src="/assets/icons/category_outlined_primary.png" />
+      <text class="info-label">分类</text>
+      <text class="info-value">{{categoryText}}</text>
+    </view>
+    <view wx:if="{{item.notes}}" class="info-row">
+      <image class="info-icon" src="/assets/icons/notes_outlined_primary.png" />
+      <text class="info-label">备注</text>
+      <text class="info-value">{{item.notes}}</text>
+    </view>
+    <view wx:if="{{createdText}}" class="info-row">
+      <image class="info-icon" src="/assets/icons/info_outline_primary.png" />
+      <text class="info-label">创建时间</text>
+      <text class="info-value">{{createdText}}</text>
+    </view>
+    <view wx:if="{{item.dirty}}" class="pending">待同步</view>
+  </view>
+
+  <button style="width:100%;margin-left:0;margin-right:0" class="btn-primary" bindtap="onEdit">编辑物品</button>
+  <button style="width:100%;margin-left:0;margin-right:0" class="btn-danger delete-btn" bindtap="onDelete">删除物品</button>
+</view>
+<empty-state wx:else icon="/assets/icons/inventory_2_outlined_light.png" title="物品不存在或已删除" />

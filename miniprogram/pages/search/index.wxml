@@ -1,0 +1,18 @@
+<view class="page">
+  <view class="search-row">
+    <image class="search-icon" src="/assets/icons/search_grey.png" />
+    <input class="search-input" placeholder="搜索物品名称..." value="{{keyword}}" bindinput="onInput" confirm-type="search" />
+    <image wx:if="{{keyword}}" class="clear-icon" src="/assets/icons/clear_grey.png" bindtap="onClear" />
+  </view>
+
+  <scroll-view scroll-x class="cat-scroll">
+    <view class="cat-list">
+      <view class="cat-chip {{selectedCategory === '' ? 'active' : ''}}" data-sync="" bindtap="onCategoryTap">全部</view>
+      <view wx:for="{{categories}}" wx:key="sync_id" class="cat-chip {{selectedCategory === item.sync_id ? 'active' : ''}}" data-sync="{{item.sync_id}}" bindtap="onCategoryTap"><text wx:if="{{item.icon}}">{{item.icon}} </text>{{item.name}}</view>
+    </view>
+  </scroll-view>
+
+  <view class="muted result-count">找到 {{items.length}} 件物品</view>
+  <empty-state wx:if="{{!items.length}}" icon="/assets/icons/search_off_light.png" title="没有找到相关物品" subtitle="尝试其他关键词或添加新物品" />
+  <item-card wx:for="{{items}}" wx:key="sync_id" item="{{item}}" photo="{{item.photo}}" locationName="{{item.locationName}}" categoryName="{{item.categoryName}}" bind:tap="onItemTap" />
+</view>

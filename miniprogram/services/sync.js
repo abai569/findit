@@ -1,0 +1,291 @@
+const pb = require('./pb');
+const store = require('./storage');
+const util = require('../utils/util');
+
+let running = null;
+
+function findBySyncId(rows, syncId) {
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].sync_id === syncId) return rows[i];
+  }
+  return null;
+}
+
+function pushStructure(type, row, familyId) {
+  const body = {
+    family: familyId,
+    sync_id: row.sync_id,
+    name: row.name,
+    sort_order: row.sort_order || 0,
+    is_deleted: !!row.is_deleted,
+  };
+  if (type === 'categories') {
+    body.icon = row.icon || '📦';
+    body.color = row.color || '#607D8B';
+  } else {
+    body.parent = '';
+  }
+  return (row.id ? pb.update(type, row.id, body) : pb.create(type, body)).then(
+    (record) => {
+      row.id = record.id;
+      row.updated = record.updated;
+      row.dirty = false;
+      return row;
+    }
+  );
+}
+
+function pushItem(row, familyId, locations, categories) {
+  const loc = findBySyncId(locations, row.location) ||
+    locations.filter((l) => l.id === row.location)[0];
+  if (!loc || !loc.id) throw new Error('物品关联的位置尚未同步');
+  const cat =
+    findBySyncId(categories, row.category) ||
+    categories.filter((c) => c.id === row.category)[0];
+
+  const keepPhotos = row.photos || [];
+  const snapshot = row.remoteSnapshot || [];
+  const removePhotos = snapshot.filter((name) => keepPhotos.indexOf(name) < 0);
+
+  const body = {
+    family: familyId,
+    sync_id: row.sync_id,
+    name: row.name,
+    location: loc.id,
+    category: cat && cat.id ? cat.id : '',
+    notes: row.notes || '',
+    item_created_at: row.item_created_at || util.nowIso(),
+    is_deleted: !!row.is_deleted,
+  };
+  if (removePhotos.length) body['photos-'] = removePhotos;
+
+  let created;
+  return (row.id
+    ? pb.update('items', row.id, body)
+    : pb.create('items', body)
+  )
+    .then((record) => {
+      created = record;
+      row.id = record.id;
+      const localPhotos = row.localPhotos || [];
+      let chain = Promise.resolve();
+      for (let i = 0; i < localPhotos.length; i++) {
+        const filePath = localPhotos[i];
+        chain = chain.then(() =>
+          pb.uploadFile({
+            path: '/api/collections/items/records/' + row.id,
+            filePath: filePath,
+            name: '+photos',
+            method: 'PATCH',
+            formData: {},
+          })
+        );
+      }
+      return chain.then(() => pb.getOne('items', row.id));
+    })
+    .then((record) => {
+      const allNames = record.photos || [];
+      const added = allNames.filter((name) => keepPhotos.indexOf(name) < 0);
+      const locals = row.localPhotos || [];
+      const map = store.getPhotoMap();
+      added.forEach((name, idx) => {
+        if (locals[idx]) map['items:' + row.id + ':' + name] = locals[idx];
+      });
+      keepPhotos.forEach((name) => {
+        if (allNames.indexOf(name) < 0) {
+          const key = 'items:' + row.id + ':' + name;
+          const oldPath = map[key];
+          if (oldPath) {
+            try {
+              wx.getFileSystemManager().unlink({ filePath: oldPath });
+            } catch (e) {}
+            delete map[key];
+          }
+        }
+      });
+      store.setPhotoMap(map);
+      row.photos = allNames;
+      row.remoteSnapshot = allNames.slice();
+      row.localPhotos = [];
+      row.updated = record.updated || (created && created.updated);
+      row.dirty = false;
+      return row;
+    });
+}
+
+function pushDirty() {
+  const familyId = store.getFamilyId();
+  if (!pb.isLoggedIn() || !familyId) return Promise.resolve(false);
+
+  const locations = store.getLocations();
+  const categories = store.getCategories();
+  const items = store.getItems();
+
+  const dirtyLocations = locations.filter((r) => r.dirty);
+  const dirtyCategories = categories.filter((r) => r.dirty);
+  const dirtyItems = items.filter((r) => r.dirty);
+  if (!dirtyLocations.length && !dirtyCategories.length && !dirtyItems.length) {
+    return Promise.resolve(false);
+  }
+
+  let chain = Promise.resolve();
+  dirtyLocations.forEach((row) => {
+    chain = chain.then(() => pushStructure('locations', row, familyId));
+  });
+  dirtyCategories.forEach((row) => {
+    chain = chain.then(() => pushStructure('categories', row, familyId));
+  });
+  chain = chain.then(() => {
+    const pendingItems = items.filter((r) => r.dirty);
+    let itemChain = Promise.resolve();
+    pendingItems.forEach((row) => {
+      itemChain = itemChain.then(() =>
+        pushItem(row, familyId, locations, categories)
+      );
+    });
+    return itemChain;
+  });
+
+  return chain
+    .then(() => {
+      store.setLocations(locations);
+      store.setCategories(categories);
+      store.setItems(items);
+      return true;
+    })
+    .catch((err) => {
+      // 保留 dirty 标记，下次联网再试
+      store.setLocations(locations);
+      store.setCategories(categories);
+      store.setItems(items);
+      throw err;
+    });
+}
+
+function mergeRemote(
+  type,
+  localRows,
+  remoteRows,
+  locSyncByRecordId,
+  catSyncByRecordId
+) {
+  const result = [];
+  const localMap = {};
+  localRows.forEach((r) => {
+    localMap[r.sync_id] = r;
+  });
+  const seen = {};
+
+  remoteRows.forEach((remote) => {
+    if (remote.is_deleted) return;
+    const local = localMap[remote.sync_id];
+    seen[remote.sync_id] = true;
+    if (local && local.dirty) {
+      result.push(local);
+      return;
+    }
+    const row = {
+      id: remote.id,
+      sync_id: remote.sync_id,
+      family: remote.family,
+      name: remote.name,
+      sort_order: remote.sort_order || 0,
+      is_deleted: false,
+      updated: remote.updated,
+      dirty: false,
+    };
+    if (type === 'categories') {
+      row.icon = remote.icon || '📦';
+      row.color = remote.color || '#607D8B';
+    }
+    if (type === 'items') {
+      row.location =
+        (locSyncByRecordId && locSyncByRecordId[remote.location]) ||
+        remote.location;
+      row.category = remote.category
+        ? (catSyncByRecordId && catSyncByRecordId[remote.category]) ||
+          remote.category
+        : '';
+      row.notes = remote.notes || '';
+      row.photos = remote.photos || [];
+      row.remoteSnapshot = (remote.photos || []).slice();
+      row.localPhotos = [];
+      row.item_created_at = remote.item_created_at || remote.created;
+    }
+    result.push(row);
+  });
+
+  localRows.forEach((local) => {
+    if (!seen[local.sync_id] && local.dirty && !local.is_deleted) {
+      result.push(local);
+    }
+  });
+
+  return result;
+}
+
+function pull() {
+  const familyId = store.getFamilyId();
+  if (!pb.isLoggedIn() || !familyId) return Promise.resolve();
+  const filter = "family = '" + util.escapeFilter(familyId) + "'";
+  return Promise.all([
+    pb.list('locations', { filter: filter, sort: 'sort_order' }),
+    pb.list('categories', { filter: filter, sort: 'sort_order' }),
+    pb.list('items', { filter: filter, sort: '-updated' }),
+  ]).then((results) => {
+    store.setLocations(
+      mergeRemote('locations', store.getLocations(), results[0])
+    );
+    store.setCategories(
+      mergeRemote('categories', store.getCategories(), results[1])
+    );
+    const locSyncByRecordId = {};
+    const catSyncByRecordId = {};
+    results[0].forEach((r) => {
+      locSyncByRecordId[r.id] = r.sync_id;
+    });
+    results[1].forEach((r) => {
+      catSyncByRecordId[r.id] = r.sync_id;
+    });
+    const map = store.getPhotoMap();
+    let mapChanged = false;
+    const remotePhotoNames = {};
+    results[2].forEach((r) => {
+      remotePhotoNames[r.id] = r.photos || [];
+    });
+    Object.keys(map).forEach((key) => {
+      const m = key.match(/^items:([^:]+):(.+)$/);
+      if (!m) return;
+      const names = remotePhotoNames[m[1]];
+      if (!names || names.indexOf(m[2]) < 0) {
+        try {
+          wx.getFileSystemManager().unlink({ filePath: map[key] });
+        } catch (e) {}
+        delete map[key];
+        mapChanged = true;
+      }
+    });
+    if (mapChanged) store.setPhotoMap(map);
+    store.setItems(
+      mergeRemote(
+        'items',
+        store.getItems(),
+        results[2],
+        locSyncByRecordId,
+        catSyncByRecordId
+      )
+    );
+  });
+}
+
+function syncAll() {
+  if (running) return running;
+  running = pushDirty()
+    .then(() => pull())
+    .finally(() => {
+      running = null;
+    });
+  return running;
+}
+
+module.exports = { pushDirty, pull, syncAll, findBySyncId };
